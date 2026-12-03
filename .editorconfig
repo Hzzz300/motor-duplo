@@ -1,0 +1,16 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = true
+
+[*.ps1]
+# PowerShell 5.1 precisa do BOM para ler acentos e caracteres de bloco
+charset = utf-8-bom
+
+[*.md]
+trim_trailing_whitespace = false

@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  powershell:
+    name: Sintaxe e análise (PowerShell 5.1 e 7)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sintaxe no PowerShell 7
+        shell: pwsh
+        run: |
+          $e = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\motor.ps1", [ref]$null, [ref]$e)
+          if ($e) { $e | ForEach-Object { Write-Error $_.Message }; exit 1 }
+
+      - name: Sintaxe no Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $e = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\motor.ps1", [ref]$null, [ref]$e)
+          if ($e) { $e | ForEach-Object { Write-Error $_.Message }; exit 1 }
+
+      - name: Renderiza um quadro sem erro
+        shell: pwsh
+        run: |
+          $saida = .\motor.ps1 -UmaVez -Largura 190 -Altura 44 2>&1 | Out-String
+          if ($saida -match 'Exception') { Write-Error $saida; exit 1 }
+
+      - name: PSScriptAnalyzer (só erros)
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path .\motor.ps1 -Severity Error
+          $r | Format-Table -AutoSize
+          if ($r) { exit 1 }
+
+  pages:
+    name: Demo no GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: powershell
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}cerebro.html?demo
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir site && cp cerebro.html demo.js site/ && cp -r docs site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

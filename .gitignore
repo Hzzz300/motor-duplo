@@ -1,0 +1,7 @@
+# dados locais e segredos: nunca vão para o repositório
+motor-alertas.json
+dados.js
+Motor Duplo/
+*.tmp
+*.bak
+*.log
