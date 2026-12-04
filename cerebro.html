@@ -201,7 +201,7 @@
 <div id="dica"></div>
 <div id="ajuda" role="dialog" aria-label="ajuda">
   <div class="cx">
-    <h2><span>COMO USAR</span><button id="b-fecha">✕ FECHAR</button></h2>
+    <h2><span>COMO USAR <small style="color:#8A80A8;font-weight:normal;letter-spacing:0">· Motor Duplo v7.1.0</small></span><button id="b-fecha">✕ FECHAR</button></h2>
     <h4>O MAPA (ÁTOMO EM 3D)</h4>
     <div style="font-size:12px">O núcleo é a sessão da IA. Cada órbita guarda um tipo de coisa. A de dentro tem as <b>fontes</b> (contexto e memória que ela consultou), a do meio os <b>arquivos e buscas</b>, a de fora as <b>ações</b> (comandos, web, agentes, conectores). O tamanho da bolinha é quantas vezes foi usada. O brilho mostra o quanto foi recente. Anel vermelho quer dizer que o arquivo foi alterado. Os pontos que correm na linha mostram a direção: entrando (ela leu) ou saindo (ela agiu). Os núcleos menores são outras sessões rodando ao mesmo tempo. Arraste para girar o átomo em qualquer ângulo. Ao soltar, ele continua girando por inércia. O indicador X/Y/Z no canto mostra a orientação.</div>
     <h4>ATALHOS</h4>
@@ -263,7 +263,7 @@ const $ = s => document.querySelector(s);
 const agora = () => Date.now();
 const data = s => s ? new Date(s).getTime() : 0;
 const fmtTok = n => n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? Math.round(n/1e3)+'k' : String(n||0);
-const ha = ms => { const s = Math.max(0, ms/1000|0); return s < 60 ? s+' s' : s < 3600 ? (s/60|0)+' min' : (s/3600|0)+' h '+((s%3600)/60|0)+' min'; };
+const ha = ms => { const s = Math.max(0, ms/1000|0); return s < 60 ? s+' s' : s < 3600 ? (s/60|0)+' min' : s < 172800 ? (s/3600|0)+' h '+((s%3600)/60|0)+' min' : (s/86400|0)+' dias'; };
 const dur = ms => { const s = Math.max(0, Math.round(ms/1000)); return s < 60 ? s+'s' : s < 3600 ? (s/60|0)+'m'+String(s%60).padStart(2,'0') : (s/3600|0)+'h'+String((s%3600)/60|0).padStart(2,'0'); };
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
@@ -414,6 +414,7 @@ $('#b-replay').onclick = replayAtual; $('#b-cent').onclick = centraliza; $('#b-t
 $('#b-fecha').onclick = () => ajuda(false); $('#ajuda').addEventListener('click', e => { if (e.target.id === 'ajuda') ajuda(false); });
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') { e.target.blur(); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl+F, Ctrl+R, Ctrl+C... ficam com o navegador
   const k = e.key.toLowerCase();
   if (k === 'escape' || k === 'backspace') { e.preventDefault(); voltar(); }
   else if (k === 'h' || k === 'home') inicio();
@@ -850,9 +851,10 @@ function render() {
   const D = DADOS; if (!D) return;
   const idade = agora() - data(D.gerado);
   if (D.demo) aviso('DEMONSTRAÇÃO · dados simulados, nenhuma sessão real');
+  else if (!D.maquinas.length) aviso('nenhuma máquina nos dados: confira a lista $FROTA no motor.ps1');
   else aviso(idade > 25e3 ? `dados parados há ${ha(idade)}: o motor que alimenta esta página foi fechado? (mostrando o último estado conhecido)` : '');
   D.maquinas.forEach((m, i) => m.cor = PAL[i % PAL.length]);
-  $('#frota').innerHTML = D.maquinas.map(m => `<span class="chip${m.online ? ' on' : ''}" style="--c:${m.cor}" title="${m.online ? 'online' : 'offline' + (typeof m.visto === 'string' && m.visto ? ' · último sinal ' + m.visto.replace('T', ' ') : '')}"><i></i>${esc(m.rotulo)}${m.online ? '' : ' · off'}</span>`).join('');
+  $('#frota').innerHTML = D.maquinas.map(m => `<span class="chip${m.online ? ' on' : ''}" style="--c:${m.cor}" title="${m.online ? 'online' : 'offline' + (typeof m.visto === 'string' && m.visto ? ' · último sinal ' + esc(m.visto.replace('T', ' ')) : '')}"><i></i>${esc(m.rotulo)}${m.online ? '' : ' · off'}</span>`).join('');
   const mostrar = D.maquinas.filter(m => m.online || (m.cerebro && (m.cerebro.sessoes||[]).some(s => s.nos)));
   const lista = mostrar.length ? mostrar : D.maquinas.slice(0, 1);
   $('#grade').style.gridTemplateColumns = `repeat(${Math.min(lista.length, 3)}, minmax(0, 1fr))`;
@@ -868,7 +870,8 @@ function quadro(tms) {
   trilha();
   requestAnimationFrame(quadro);
 }
-carrega(); setInterval(carrega, 500); requestAnimationFrame(quadro);
+carrega(); setInterval(() => { if (!document.hidden) carrega(); }, 500); requestAnimationFrame(quadro);   // aba escondida: nao busca nada
+document.addEventListener('visibilitychange', () => { if (!document.hidden) carrega(); });
 </script>
 </body>
 </html>
