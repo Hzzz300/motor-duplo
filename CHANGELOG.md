@@ -3,6 +3,37 @@
 Todas as mudanças relevantes deste projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+Veja o [ROADMAP](ROADMAP.md).
+
+## [7.1.0] - 2026-12-04
+### Adicionado
+- **Linha do tempo da sessão:**
+  - barra arrastável embaixo do mapa, com todos os passos lidos;
+  - marcas para perguntas, edições e erros;
+  - tocar e pausar (`T`), passo a passo (`,` e `.`) e quatro velocidades;
+  - o mapa mostra só o que já existia no momento escolhido.
+- **Sinapse:** traço luminoso que liga, em ordem, os passos até o ponto escolhido.
+  - O botão **⚡ sinapse** no detalhe de um nó toca como ele nasceu, da pergunta até a primeira edição.
+- O motor manda 400 passos e até 110 nós da sessão principal (antes eram 180 e 60).
+- Versão visível na ajuda da página.
+- Testes Pester: sintaxe, BOM, funções duplicadas, ausência de dados reais, render nos dois PowerShell e checagens da página.
+- `ROADMAP.md`, `CONTRIBUTING.md`, `SECURITY.md`, modelos de issue e pull request, e Dependabot para as actions.
+### Alterado
+- O replay de uma pergunta passou a usar a linha do tempo, com velocidade ajustável.
+- O CI ficou mais rígido. Agora roda o PSScriptAnalyzer com erros **e** avisos, usando regras do projeto com o motivo de cada exceção, roda os testes Pester e checa a sintaxe do JavaScript da página.
+### Desempenho
+- Partida a frio:
+  - leitura inicial de uma sessão de 293 MB: de 8,8 s para 0,66 s no PowerShell 7 e de 8,4 s para 1,1 s no 5.1, com resultado idêntico;
+  - primeiro quadro do painel: de ~15 s para ~5 s.
+- Com a aba escondida, a página não busca mais o `dados.js`.
+### Corrigido
+- `Ctrl+F`, `Ctrl+R` e `Ctrl+C` abriam funções da página. Agora ficam com o navegador.
+- Um tempo longo aparecia como "60696 h". Agora aparece em dias.
+- A tela ficava vazia, sem aviso, quando os dados não tinham nenhuma máquina.
+- Comparações com `$null` no lado direito: com arrays, elas filtram em vez de comparar.
+- Funções `Ha` e `Data-Log` estavam definidas duas vezes.
+
 ## [7.0.0] - 2026-12-03
 ### Alterado
 - O átomo virou 3D de verdade. Cada órbita é um plano no espaço, e os três ficam a 60° um do outro. A câmera gira em qualquer ângulo, com perspectiva: o que está perto aparece maior e mais forte.
@@ -88,6 +119,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Painel NOC no terminal com várias máquinas: CPU, RAM, discos e status online/offline.
 - Batimento de cada máquina gravado no Google Drive.
 
+[Não lançado]: https://github.com/Hzzz300/motor-duplo/compare/v7.1.0...HEAD
+[7.1.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v7.1.0
 [7.0.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v7.0.0
 [6.1.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v6.1.0
 [6.0.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v6.0.0
