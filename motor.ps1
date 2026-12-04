@@ -418,10 +418,19 @@ function Ler-Sessao($arq, [int]$nEv = 45) {
     $st = Novo-Estado; $st.off = [long][math]::Max(0, $fi.Length - 2MB); $st.cortado = $st.off -gt 0; $CER_EST[$arq] = $st
     if ($st.off -gt 0) {   # sessao grande: as fontes carregadas no inicio (ou na ultima compactacao) seguem no contexto; varre o comeco so atras delas
       # em blocos de 4 MB reaproveitando o mesmo buffer (antes lia o comeco inteiro de uma vez: centenas de MB de RAM)
-      $fs = [IO.File]::Open($arq, 'Open', 'Read', 'ReadWrite'); $buf = New-Object byte[] 4MB; $resto = ''; $falta = $st.off
+      $fs = [IO.File]::Open($arq, 'Open', 'Read', 'ReadWrite'); $buf = New-Object byte[] (4MB + 64); $resto = ''
       try {
+        # 1) de tras para frente ate a ultima compactacao: o que veio antes dela ja saiu do contexto (sessao de 290 MB: de 14 s para <1 s)
+        $ini = 0; $pos = $st.off
+        while ($pos -gt 0) {
+          $pos = [math]::Max(0, $pos - 4MB); $n = [int][math]::Min(4MB + 64, $st.off - $pos)   # 64 bytes de sobra: marca dividida entre dois blocos
+          [void]$fs.Seek($pos, 'Begin'); $lidos = 0; while ($lidos -lt $n) { $r = $fs.Read($buf, $lidos, $n - $lidos); if ($r -le 0) { break }; $lidos += $r }
+          if ([Text.Encoding]::UTF8.GetString($buf, 0, $lidos).IndexOf('":"This session is being continued') -ge 0) { $ini = [math]::Max(0, $pos - 4MB); break }   # um bloco antes: fontes carregadas logo antes da compactacao
+        }
+        # 2) para frente, a partir dali, so as linhas de fontes e de compactacao
+        [void]$fs.Seek($ini, 'Begin'); $falta = $st.off - $ini
         while ($falta -gt 0) {
-          $lidos = $fs.Read($buf, 0, [int][math]::Min([long]$buf.Length, $falta)); if ($lidos -le 0) { break }; $falta -= $lidos
+          $lidos = $fs.Read($buf, 0, [int][math]::Min([long]4MB, $falta)); if ($lidos -le 0) { break }; $falta -= $lidos
           $txt = $resto + [Text.Encoding]::UTF8.GetString($buf, 0, $lidos)
           $ult = $txt.LastIndexOf("`n"); if ($ult -lt 0) { $resto = $txt; continue }
           $resto = $txt.Substring($ult + 1); $txt = $txt.Substring(0, $ult)
