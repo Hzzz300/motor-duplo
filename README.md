@@ -1,3 +1,5 @@
+[![CI](https://github.com/Hzzz300/motor-duplo/actions/workflows/ci.yml/badge.svg)](https://github.com/Hzzz300/motor-duplo/actions/workflows/ci.yml) ![PowerShell 5.1 | 7](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-5C2D91) ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-B48CFF)
+
 # Motor Duplo · central de operações + Cérebro da IA
 
 Painel NOC no terminal que junta vários computadores num "motor" só. Vem com o **Cérebro**, um HUD ao vivo que mostra o que um agente de IA (Claude Code) consulta, lê, executa e altera em cada máquina, a partir dos registros reais das sessões.
@@ -6,7 +8,7 @@ Criado por **Patryck Hartz**: técnico de suporte de TI, estudante de Análise e
 
 ![Cérebro em modo demonstração](docs/cerebro-demo.jpg)
 
-> **Ver sem instalar nada:** abra `cerebro.html?demo` por um servidor estático qualquer (ou pelo GitHub Pages).
+> **Demo ao vivo:** https://hzzz300.github.io/motor-duplo/cerebro.html?demo (ou abra `cerebro.html?demo` por qualquer servidor estático).
 > A demonstração usa só dados simulados.
 
 ---
