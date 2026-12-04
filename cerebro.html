@@ -393,7 +393,7 @@ function tlIr(P, i) {
   for (let k = i; k >= 0 && cad.length < (P.tl.alvo ? 16 : 9); k--) { const y = E[k]; if (y.hub !== e.hub) continue; if (P.tl.ini != null && k < P.tl.ini) break; if (y.no && P.nos.has(y.no) && cad[0] !== y.no) cad.unshift(y.no); }
   P.tl.cad = cad;
   if (e.no) P.ondas.push({ no:e.no, hub:e.hub, k:e.k, t0:performance.now() });
-  const d = EV[e.k] || EV.ferramenta; P.vozAlvo = `${e.t.slice(11)} · passo ${i + 1}/${E.length} · ${d[1]} · ${e.x}`; P.vozK = e.k; P.vozTxt = '';
+  const d = EV[e.k] || EV.ferramenta; P.vozAlvo = `${e.t.slice(11)} · passo ${i + 1} · ${d[1]} · ${e.x}`; P.vozK = e.k; P.vozTxt = '';
   tlUI(P);
 }
 function tlInicioTurno(P, ti) { const t = P.T[ti]; if (!t || !P.S) return 0; const hub = 'S:' + P.S.id; return Math.max(0, P.evs.findIndex(e => e.hub === hub && data(e.t) >= t.ini)); }
