@@ -58,7 +58,7 @@ function Ler-Rede {
   $nic = [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object {
     $_.OperationalStatus -eq 'Up' -and "$($_.NetworkInterfaceType)" -notin 'Loopback', 'Tunnel' -and
     @($_.GetIPProperties().GatewayAddresses | Where-Object { $_.Address.AddressFamily -eq 'InterNetwork' }).Count
-  } | Sort-Object { $p = $prio["$($_.NetworkInterfaceType)"]; if ($p -eq $null) { 9 } else { $p } } | Select-Object -First 1
+  } | Sort-Object { $p = $prio["$($_.NetworkInterfaceType)"]; if ($null -eq $p) { 9 } else { $p } } | Select-Object -First 1
   $ip = if ($nic) { @($nic.GetIPProperties().UnicastAddresses | Where-Object { $_.Address.AddressFamily -eq 'InterNetwork' })[0].Address.IPAddressToString }
   $tipo = if (-not $nic) { $null } elseif ("$($nic.NetworkInterfaceType)" -eq 'Wireless80211') { 'WIFI' } elseif ("$($nic.NetworkInterfaceType)" -like '*Ethernet*') { 'ETH' } else { 'OUTRO' }
   $ms = $null
@@ -113,9 +113,9 @@ function Ler-Bateria {
     if ($rc -gt 0 -and $fc -gt 0) { $pD = [int][math]::Min(100, [math]::Round(100 * $rc / $fc)) }
   } catch {}
   $pC = if ($b) { [int]$b.EstimatedChargeRemaining } else { $null }
-  $r.pct = if ($pW -ne $null) { $pW } elseif ($pD -ne $null) { $pD } else { $pC }
+  $r.pct = if ($null -ne $pW) { $pW } elseif ($null -ne $pD) { $pD } else { $pC }
   $r.tomada = if ($ps -and $ps.PowerLineStatus.ToString() -ne 'Unknown') { $ps.PowerLineStatus.ToString() -eq 'Online' } else { $b.BatteryStatus -ne 1 }
-  $r.ok = -not (($pD -ne $null -and [math]::Abs($pD - $r.pct) -gt 10) -or ($pD -eq $null -and $pC -ne $null -and [math]::Abs($pC - $r.pct) -gt 10))
+  $r.ok = -not (($null -ne $pD -and [math]::Abs($pD - $r.pct) -gt 10) -or ($null -eq $pD -and $null -ne $pC -and [math]::Abs($pC - $r.pct) -gt 10))
   $r.fontes = "windows $pW · driver $pD · wmi $pC"
   $r
 }
@@ -539,7 +539,7 @@ function Enviar-Celular($cfg, $titulo, $texto, [int]$prio = 3, $tags = @()) {
 # alerta = @(prioridade 1-5, titulo, texto, tags ntfy, info)   info = sem lembrete e sem "Resolvido"
 function Alertas-Locais($e) {
   $a = [ordered]@{}
-  if ($e.bateria_pct -ne $null -and $e.bateria_ok -ne $false) {
+  if ($null -ne $e.bateria_pct -and $e.bateria_ok -ne $false) {
     if (-not $e.na_tomada -and $e.bateria_pct -le 20) { $a['bat'] = @(5, "${Me}: bateria $($e.bateria_pct)%", 'Ligue na tomada agora.', @('battery', 'rotating_light'), $false) }
     elseif (-not $e.na_tomada -and $e.bateria_pct -le 35) { $a['bat'] = @(3, "${Me}: bateria $($e.bateria_pct)%", 'Está ficando baixa.', @('battery'), $false) }
     elseif ($e.na_tomada -and $e.bateria_pct -ge 100) { $a['cheia'] = @(2, "${Me}: bateria carregada (100%)", 'Pode tirar da tomada.', @('electric_plug'), $true) }
@@ -602,10 +602,10 @@ function Montar-Resumo {
       $ram = [int](100 * $m.ram_usada_gb / [math]::Max([double]$m.ram_total_gb, 1))
       $pior = @($m.discos | Where-Object { $_.letra -ne $m.gdrive } | ForEach-Object { [pscustomobject]@{ l = $_.letra; u = [int](100 * (1 - $_.livre_gb / [math]::Max($_.total_gb, 1))) } } | Sort-Object u -Descending)[0]
       $up = if ($m.ligado_desde) { $d = (Get-Date) - [datetime]$m.ligado_desde; if ($d.TotalDays -ge 1) { '{0}d{1:00}h' -f [int][math]::Floor($d.TotalDays), $d.Hours } else { '{0}h{1:00}' -f $d.Hours, $d.Minutes } } else { '?' }
-      $bat = if (-not $m.na_tomada -and $m.bateria_pct -ne $null) { " · bateria $($m.bateria_pct)%" } else { '' }
+      $bat = if (-not $m.na_tomada -and $null -ne $m.bateria_pct) { " · bateria $($m.bateria_pct)%" } else { '' }
       $linhas += "● $n — CPU $($m.cpu_pct)% · RAM $ram% · $($pior.l) $($pior.u)% · ligado $up$bat"
     } else {
-      $bat = if (-not $m.na_tomada -and $m.bateria_pct -ne $null) { " · última bateria $($m.bateria_pct)%" } else { '' }
+      $bat = if (-not $m.na_tomada -and $null -ne $m.bateria_pct) { " · última bateria $($m.bateria_pct)%" } else { '' }
       $linhas += "○ $n — offline há $(Ha $visto)$bat"
     }
   }
@@ -641,7 +641,7 @@ function Montar-Resumo {
 function Resumo-Diario($cfg, [switch]$Agora) {
   $pa = Pasta-Alertas; $arq = Join-Path $pa 'resumo.json'; $hoje = Get-Date -Format 'yyyy-MM-dd'
   if (-not $Agora) {
-    $hora = if ($cfg.resumo_hora -ne $null) { [int]$cfg.resumo_hora } else { 8 }
+    $hora = if ($null -ne $cfg.resumo_hora) { [int]$cfg.resumo_hora } else { 8 }
     if ((Get-Date).Hour -lt $hora -or (Get-Date).Hour -ge 22) { return }
     if ((Lider-Online (Ler-Estados)) -ne $Me) { return }
     if ((Test-Path $arq) -and (Get-Content $arq -Raw -Encoding UTF8 | ConvertFrom-Json).data -eq $hoje) { return }
@@ -665,7 +665,7 @@ function Alertas-Vigia {
     # fechar a tampa nao e problema: so avisa se descarregou ou caiu com tarefa pesada rodando
     $pesados = @($m.pesados | Where-Object { $_ -notlike 'chrome*' })
     $txt = $null; $p = 3
-    if ($m.bateria_pct -ne $null -and $m.bateria_ok -ne $false -and -not $m.na_tomada -and $m.bateria_pct -le 12) { $txt = "Último sinal com bateria em $($m.bateria_pct)%: provavelmente descarregou."; $p = 4 }
+    if ($null -ne $m.bateria_pct -and $m.bateria_ok -ne $false -and -not $m.na_tomada -and $m.bateria_pct -le 12) { $txt = "Último sinal com bateria em $($m.bateria_pct)%: provavelmente descarregou."; $p = 4 }
     elseif ($pesados.Count) { $txt = "Caiu com tarefa rodando ($($pesados -join ', '))." }
     if ($txt) { $a["off-$($m.maquina)"] = @($p, "$($m.maquina) sem sinal", "Há $(Ha ([datetime]$m.visto)). $txt", @('warning'), $false) }
   }
@@ -716,7 +716,7 @@ function Tratar-Alertas($arq, $atuais, $cfg, [bool]$online, [switch]$Compartilha
 function Vigiar-Internet($e, $cfg, [bool]$online) {
   # sem internet nao da para avisar: anota o inicio e avisa quando volta, com a duracao (bom para cobrar a operadora)
   $pa = Pasta-Alertas; $arq = Join-Path $pa "internet-$Me.json"
-  $caiu = [bool]$e.rede.ip -and ($e.rede.ping_ms -eq $null)   # conectado na rede, mas sem internet (sem rede = fora de casa, nao conta)
+  $caiu = [bool]$e.rede.ip -and ($null -eq $e.rede.ping_ms)   # conectado na rede, mas sem internet (sem rede = fora de casa, nao conta)
   if ($caiu) { if (-not (Test-Path $arq)) { [IO.File]::WriteAllText($arq, (@{ desde = $e.visto } | ConvertTo-Json -Compress)) }; return }
   if (-not (Test-Path $arq)) { return }
   if (-not $online) { return }
@@ -735,19 +735,19 @@ function Processar-Alertas($e) {
   $mtx = New-Object Threading.Mutex($false, 'Local\MotorDuploAlertas')
   try { if (-not $mtx.WaitOne(0)) { return } } catch [Threading.AbandonedMutexException] {}
   try {
-    $online = [bool]($e.rede.ip) -and ($e.rede.ping_ms -ne $null)
+    $online = [bool]($e.rede.ip) -and ($null -ne $e.rede.ping_ms)
     $pa = Pasta-Alertas
     Vigiar-Internet $e $cfg $online
     Tratar-Alertas (Join-Path $pa "estado-$Me.json") (Alertas-Locais $e) $cfg $online
     $v = Alertas-Vigia
-    if ($v -ne $null) { Tratar-Alertas (Join-Path $pa 'estado-vigia.json') $v $cfg $online -Compartilhado }
+    if ($null -ne $v) { Tratar-Alertas (Join-Path $pa 'estado-vigia.json') $v $cfg $online -Compartilhado }
     if ($online) { [void](Resumo-Diario $cfg) }   # bom-dia: 1x por dia, depois das 8h, pela maquina lider
   } finally { $mtx.ReleaseMutex() }
 }
 
 function Data-Log($h) { if ($h) { try { [datetime]::ParseExact($h, 'yyyy-MM-dd HH:mm:ss', $null) } catch { $null } } }
-function Ha($t) {
-  $s = [math]::Max(0, ((Get-Date) - $t).TotalSeconds)
+function Ha($t) {   # usado pelos alertas e pelo painel
+  $s = [math]::Max(0, ((Get-Date) - $t).TotalSeconds)   # relogios podem diferir alguns segundos
   if ($s -lt 5) { return 'agora' }
   if ($s -lt 90) { "$([int]$s) s" } elseif ($s -lt 5400) { "$([int]($s / 60)) min" } elseif ($s -lt 172800) { "$([int]($s / 3600)) h" } else { "$([int]($s / 86400)) d" }
 }
@@ -853,17 +853,11 @@ function Txt($t, $c = $null) { $l = NovaLinha; Seg $l $t $c; , $l }
 
 # --- formatadores ---
 function Segundos($t) { [math]::Max(0, ((Get-Date) - $t).TotalSeconds) }   # relogios podem diferir alguns segundos
-function Ha($t) {
-  $s = Segundos $t
-  if ($s -lt 5) { return 'agora' }
-  if ($s -lt 90) { "$([int]$s) s" } elseif ($s -lt 5400) { "$([int]($s / 60)) min" } elseif ($s -lt 172800) { "$([int]($s / 3600)) h" } else { "$([int]($s / 86400)) d" }
-}
-function Uptime($desde) {
+function Tempo-Ligado($desde) {
   if (-not $desde) { return 'n/d' }
   $d = (Get-Date) - [datetime]$desde
   if ($d.TotalDays -ge 1) { '{0}d {1:00}h' -f [int][math]::Floor($d.TotalDays), $d.Hours } else { '{0}h{1:00}' -f $d.Hours, $d.Minutes }
 }
-function Data-Log($h) { if ($h) { try { [datetime]::ParseExact($h, 'yyyy-MM-dd HH:mm:ss', $null) } catch { $null } } }
 function Hora-Curta($t) { if ($t.Date -eq (Get-Date).Date) { $t.ToString('HH:mm') } else { $t.ToString('dd/MM') } }
 
 # ===================== ELEMENTOS GRAFICOS =====================
@@ -907,7 +901,7 @@ function Grafico($vals, $gw, $gh, [switch]$Apagado) {
 }
 function Sinal($l, $ms, [switch]$Apagado) {
   # barras de sinal pela latencia
-  $k = if ($ms -eq $null) { 0 } elseif ($ms -lt 30) { 4 } elseif ($ms -lt 60) { 3 } elseif ($ms -lt 150) { 2 } else { 1 }
+  $k = if ($null -eq $ms) { 0 } elseif ($ms -lt 30) { 4 } elseif ($ms -lt 60) { 3 } elseif ($ms -lt 150) { 2 } else { 1 }
   $cor = if ($Apagado) { $TH.apagado } elseif ($k -ge 3) { $TH.verde } elseif ($k -eq 2) { $TH.ambar } else { $TH.verm }
   if ($k) { Seg $l $CH.sinal.Substring(0, $k) $cor }
   if ($k -lt 4) { Seg $l $CH.sinal.Substring($k) $TH.fraco }
@@ -1027,7 +1021,7 @@ function Alertas($slots) {
       if ($uso -ge 90) { [void]$al.Add(@($TH.verm, "$n disco $($d.letra) $([int]$uso)% cheio")) }
     }
     if ($m.bateria_ok -eq $false) { [void]$al.Add(@($TH.ambar, "$n bateria: leituras divergem ($($m.bateria_fontes))")) }
-    if (-not $m.na_tomada -and $m.bateria_pct -ne $null -and $m.bateria_ok -ne $false) {
+    if (-not $m.na_tomada -and $null -ne $m.bateria_pct -and $m.bateria_ok -ne $false) {
       if ($m.bateria_pct -le 20) { [void]$al.Add(@($TH.verm, "$n bateria $($m.bateria_pct)%")) }
       elseif ($m.bateria_pct -le 35) { [void]$al.Add(@($TH.ambar, "$n bateria $($m.bateria_pct)%")) }
     }
@@ -1036,7 +1030,7 @@ function Alertas($slots) {
     if ($m.temp_c -ge 85) { [void]$al.Add(@($TH.verm, "$n $($m.temp_c)°C")) }
     if ($m.saude_disco -eq 'falha') { [void]$al.Add(@($TH.verm, "$n disco com FALHA (SMART)")) }
     elseif ($m.saude_disco -eq 'atencao') { [void]$al.Add(@($TH.ambar, "$n disco pede atenção")) }
-    if ($m.rede -and $m.rede.ip -and $m.rede.ping_ms -eq $null) { [void]$al.Add(@($TH.verm, "$n sem internet")) }
+    if ($m.rede -and $m.rede.ip -and $null -eq $m.rede.ping_ms) { [void]$al.Add(@($TH.verm, "$n sem internet")) }
     if ($m.sync.erros) { [void]$al.Add(@($TH.verm, "$n sync com erro")) }
     $ds = Data-Log $m.sync.hora
     if (-not $ds -or ((Get-Date) - $ds).TotalHours -ge 12) { [void]$al.Add(@($TH.ambar, "$n sync parado$(if ($ds) { ' há ' + (Ha $ds) })")) }
@@ -1303,15 +1297,15 @@ function Cartao($s, $w, $gh, $share, [int]$altura) {
   $esq = @(); $dir = @()
   $a = NovaLinha
   # bateria: valor de maquina offline vem com o horario (nao e o estado atual); leituras divergentes ganham '?'
-  if ($m.na_tomada) { Seg $a 'PWR   ' $cl; Seg $a 'TOMADA' $(if ($on) { $TH.verde } else { $TH.apagado }); if ($m.bateria_pct -ne $null) { Seg $a ' '; Seg $a "$($m.bateria_pct)%" $(if ($on) { $ct } else { $TH.apagado }) } }
-  elseif ($m.bateria_pct -ne $null) { Seg $a 'BAT   ' $cl; Bateria $a $m.bateria_pct -Apagado:(-not $on); Seg $a " $($m.bateria_pct)%" $(if ($on) { CorPct (100 - $m.bateria_pct) 60 80 } else { $TH.apagado }) }
+  if ($m.na_tomada) { Seg $a 'PWR   ' $cl; Seg $a 'TOMADA' $(if ($on) { $TH.verde } else { $TH.apagado }); if ($null -ne $m.bateria_pct) { Seg $a ' '; Seg $a "$($m.bateria_pct)%" $(if ($on) { $ct } else { $TH.apagado }) } }
+  elseif ($null -ne $m.bateria_pct) { Seg $a 'BAT   ' $cl; Bateria $a $m.bateria_pct -Apagado:(-not $on); Seg $a " $($m.bateria_pct)%" $(if ($on) { CorPct (100 - $m.bateria_pct) 60 80 } else { $TH.apagado }) }
   else { Seg $a 'BAT   ' $cl; Seg $a 'n/d' $TH.apagado }
   if ($m.bateria_ok -eq $false) { Seg $a ' ?' "$($TH.ambar)!" }
-  if (-not $on -and $m.bateria_pct -ne $null) { Seg $a " às $(([datetime]$m.visto).ToString('HH:mm'))" $TH.apagado }
+  if (-not $on -and $null -ne $m.bateria_pct) { Seg $a " às $(([datetime]$m.visto).ToString('HH:mm'))" $TH.apagado }
   $esq += , $a
-  $a = NovaLinha; Seg $a 'UP    ' $cl; Seg $a (Uptime $m.ligado_desde) $cv; if ($m.ligado_desde) { Seg $a "  boot $(Hora-Curta ([datetime]$m.ligado_desde))" $TH.apagado }; $esq += , $a
+  $a = NovaLinha; Seg $a 'UP    ' $cl; Seg $a (Tempo-Ligado $m.ligado_desde) $cv; if ($m.ligado_desde) { Seg $a "  boot $(Hora-Curta ([datetime]$m.ligado_desde))" $TH.apagado }; $esq += , $a
   $a = NovaLinha; Seg $a 'NET   ' $cl
-  if ($m.rede) { Seg $a "$($m.rede.tipo) " $cv; Sinal $a $m.rede.ping_ms -Apagado:(-not $on); Seg $a $(if ($m.rede.ping_ms -ne $null) { " $($m.rede.ping_ms) ms" } else { ' SEM INTERNET' }) $(if (-not $on) { $TH.apagado } elseif ($m.rede.ping_ms -eq $null) { $TH.verm } else { $ct }) }
+  if ($m.rede) { Seg $a "$($m.rede.tipo) " $cv; Sinal $a $m.rede.ping_ms -Apagado:(-not $on); Seg $a $(if ($null -ne $m.rede.ping_ms) { " $($m.rede.ping_ms) ms" } else { ' SEM INTERNET' }) $(if (-not $on) { $TH.apagado } elseif ($null -eq $m.rede.ping_ms) { $TH.verm } else { $ct }) }
   else { Seg $a 'n/d · aguardando v2' $TH.apagado }
   $esq += , $a
   $a = NovaLinha; Seg $a 'IP    ' $cl; Seg $a $(if ($m.rede.ip) { $m.rede.ip } else { 'n/d' }) $(if ($m.rede.ip) { $ct } else { $TH.apagado }); $esq += , $a
@@ -1325,7 +1319,7 @@ function Cartao($s, $w, $gh, $share, [int]$altura) {
   }
   $esq += , $a
   $a = NovaLinha; Seg $a 'TEMP  ' $cl
-  if ($m.temp_c -ne $null) { Medidor $a $m.temp_c 8 -Apagado:(-not $on); Seg $a " $($m.temp_c)°C" $(if ($on) { CorPct $m.temp_c 70 85 } else { $TH.apagado }) } else { Seg $a 'n/d · sem sensor' $TH.apagado }
+  if ($null -ne $m.temp_c) { Medidor $a $m.temp_c 8 -Apagado:(-not $on); Seg $a " $($m.temp_c)°C" $(if ($on) { CorPct $m.temp_c 70 85 } else { $TH.apagado }) } else { Seg $a 'n/d · sem sensor' $TH.apagado }
   $esq += , $a
 
   $wd = $w - $k - 4
@@ -1356,7 +1350,7 @@ function Cartao($s, $w, $gh, $share, [int]$altura) {
     Seg $e "$($m.potencia.cpu_todas)" "$cv!"; Seg $e ' pts' $cl; Seg $e "  1 thread $($m.potencia.cpu_1thread)" $TH.apagado
     if (-not $m.potencia.medido_na_tomada) { Seg $e '  (bateria)' $TH.ambar }
   } else { Seg $e 'sem benchmark · rode benchmark.ps1' $TH.ambar }
-  $d2 = NovaLinha; if ($share -ne $null) { Seg $d2 '▸ ' $ac; Seg $d2 "$share%" "$ac!"; Seg $d2 ' da carga' $ct }
+  $d2 = NovaLinha; if ($null -ne $share) { Seg $d2 '▸ ' $ac; Seg $d2 "$share%" "$ac!"; Seg $d2 ' da carga' $ct }
   [void]$it.Add((Duas $e $d2 $in))
 
   Caixa $tit $w $it $cb $badge $bc "batimento há $(Ha ([datetime]$m.visto))" $altura
