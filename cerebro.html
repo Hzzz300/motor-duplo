@@ -4,33 +4,49 @@
 <meta charset="utf-8">
 <title>MOTOR DUPLO · CÉREBRO</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="HUD ao vivo do que um agente de IA consulta, lê, executa e altera em cada máquina.">
 <style>
-  :root { --bg:#05090E; --painel:rgba(13,20,28,.72); --txt:#C9D1D9; --lab:#7D8590; --dim:#484F58; --linha:#1B2633; --cian:#58C8F0; --amb:#E3B341; --verm:#F85149; --verde:#3FB950; }
+  :root { --bg:#07050D; --painel:rgba(18,13,30,.74); --txt:#D6D0E6; --lab:#8A829E; --dim:#4E4763; --linha:#2A2140;
+          --ac:#B48CFF; --verm:#FF4D6D; --amb:#FFB547; --branco:#F5F3FF; }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { height:100%; background:var(--bg); color:var(--txt); font:13px/1.4 "Cascadia Mono", Consolas, "Courier New", monospace; overflow:hidden; }
   #fundo { position:fixed; inset:0; z-index:0; }
-  body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:50; background:radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.55) 100%); }
-  #app { position:relative; z-index:1; height:100%; display:flex; flex-direction:column; padding:12px 16px 8px; gap:10px; }
-  button { font:inherit; color:inherit; background:none; border:1px solid var(--linha); padding:3px 9px; cursor:pointer; letter-spacing:.06em; }
-  button:hover { border-color:var(--cian); color:#fff; }
+  body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:50; background:radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.6) 100%); }
+  #app { position:relative; z-index:1; height:100%; display:flex; flex-direction:column; padding:10px 16px 8px; gap:8px; }
+  button { font:inherit; color:inherit; background:none; border:1px solid var(--linha); padding:3px 9px; cursor:pointer; letter-spacing:.06em; transition:border-color .15s, color .15s, background .15s; }
+  button:hover { border-color:var(--ac); color:#fff; }
+  button.on { background:color-mix(in srgb, var(--ac) 22%, transparent); border-color:var(--ac); color:#fff; }
 
   header { display:flex; align-items:center; gap:16px; }
-  .reator { width:50px; height:50px; flex:none; }
+  .reator { width:46px; height:46px; flex:none; }
   .reator .r1 { animation:gira 9s linear infinite; transform-origin:50% 50%; }
-  .reator .r2 { animation:gira 5s linear infinite reverse; transform-origin:50% 50%; }
+  .reator .r2 { animation:gira 6s linear infinite reverse; transform-origin:50% 50%; }
+  .reator .r3 { animation:gira 12s linear infinite; transform-origin:50% 50%; }
   .reator .nucleo { animation:pulsa 2.4s ease-in-out infinite; }
   @keyframes gira { to { transform:rotate(360deg); } }
   @keyframes pulsa { 50% { opacity:.55; } }
-  .titulo h1 { font-size:19px; letter-spacing:.38em; font-weight:700; color:#E6EDF3; }
+  .titulo h1 { font-size:18px; letter-spacing:.36em; font-weight:700; color:var(--branco); }
   .titulo div { color:var(--lab); letter-spacing:.2em; font-size:10.5px; margin-top:2px; }
   .frota { display:flex; gap:8px; margin-left:12px; flex-wrap:wrap; }
   .chip { border:1px solid var(--linha); padding:3px 10px; font-size:11px; letter-spacing:.06em; color:var(--lab); display:flex; gap:6px; align-items:center; background:var(--painel); }
   .chip i { width:7px; height:7px; border-radius:50%; background:var(--dim); }
   .chip.on { color:var(--txt); } .chip.on i { background:var(--c); box-shadow:0 0 6px var(--c); }
   .relogio { margin-left:auto; text-align:right; }
-  .relogio b { font-size:24px; color:#E6EDF3; letter-spacing:.06em; }
+  .relogio b { font-size:22px; color:var(--branco); letter-spacing:.06em; }
   .relogio div { color:var(--lab); font-size:10.5px; letter-spacing:.12em; }
-  #aviso { display:none; background:rgba(227,179,65,.10); border:1px solid rgba(227,179,65,.45); color:var(--amb); padding:5px 12px; }
+
+  /* menu */
+  #menu { display:flex; align-items:center; gap:6px; padding:5px 6px; border:1px solid var(--linha); background:var(--painel); flex-wrap:wrap; }
+  #menu button { font-size:11px; padding:3px 10px; }
+  #b-inicio { border-color:var(--ac); color:var(--branco); font-weight:700; }
+  #trilha { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--lab); margin:0 8px; min-width:0; overflow:hidden; white-space:nowrap; }
+  #trilha .cr { border:none; padding:1px 4px; color:var(--branco); }
+  #trilha .cr:hover { text-decoration:underline; }
+  #trilha .cr.fim { color:var(--ac); cursor:default; text-decoration:none; }
+  #trilha .tag { border:1px solid var(--dim); padding:0 6px; color:var(--txt); }
+  #trilha .tag.forte { border-color:var(--amb); color:var(--amb); }
+  #menu .esp { flex:1; }
+  #aviso { display:none; background:rgba(255,181,71,.10); border:1px solid rgba(255,181,71,.45); color:var(--amb); padding:4px 12px; }
 
   main { flex:1; min-height:0; display:grid; gap:14px; }
   .maq { position:relative; min-height:0; display:grid; gap:7px 16px; padding:10px 12px; border:1px solid var(--linha); background:var(--painel);
@@ -48,101 +64,158 @@
   .topo .nome { font-size:16px; font-weight:700; letter-spacing:.18em; color:var(--c); }
   .topo .desc { color:var(--lab); font-size:11px; }
   .estado { margin-left:auto; font-size:10.5px; letter-spacing:.16em; padding:2px 8px; border:1px solid var(--dim); color:var(--lab); }
-  .estado.ativo { color:#05090E; background:var(--c); border-color:var(--c); animation:pulsa 1.4s ease-in-out infinite; }
-  .estado.espera { color:var(--amb); border-color:rgba(227,179,65,.5); }
+  .estado.ativo { color:var(--bg); background:var(--c); border-color:var(--c); animation:pulsa 1.4s ease-in-out infinite; }
+  .estado.espera { color:var(--amb); border-color:rgba(255,181,71,.5); }
   .hud { grid-area:hud; display:grid; grid-template-columns:repeat(2, 58px) 1fr; gap:10px; align-items:center; }
   .anel { width:58px; height:58px; }
   .ctx .l { color:var(--lab); font-size:10px; letter-spacing:.16em; display:flex; justify-content:space-between; gap:8px; }
-  .ctx .v { font-size:17px; color:#F0F6FC; } .ctx .v small { font-size:11px; color:var(--lab); }
+  .ctx .v { font-size:17px; color:var(--branco); } .ctx .v small { font-size:11px; color:var(--lab); }
   .ctx canvas { width:100%; height:24px; display:block; }
   .sessao { grid-area:sessao; border-left:2px solid var(--c); padding-left:8px; min-width:0; }
   .sessao .t, .sessao .p { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .sessao .t { color:#F0F6FC; } .sessao .t span { color:var(--lab); } .sessao .p b { color:#D2A8FF; }
+  .sessao .t { color:var(--branco); } .sessao .t span { color:var(--lab); } .sessao .p b { color:var(--ac); }
   .agora { grid-area:agora; display:flex; gap:18px; font-size:12px; color:var(--lab); white-space:nowrap; overflow:hidden; }
-  .agora b { color:#F0F6FC; font-weight:400; } .agora .k { letter-spacing:.1em; }
+  .agora b { color:var(--branco); font-weight:400; } .agora .k { letter-spacing:.1em; }
   .palco { grid-area:grafo; position:relative; min-height:0; }
   .grafo { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; }
-  .grafo.arrasta { cursor:grabbing; }
-  .ferr { position:absolute; right:6px; top:4px; display:flex; gap:6px; z-index:2; }
-  .ferr button { font-size:10.5px; padding:2px 7px; background:rgba(5,9,14,.7); }
+  .grafo.arrasta { cursor:grabbing; } .grafo.mao { cursor:pointer; }
   .dicas { position:absolute; left:6px; bottom:4px; color:var(--dim); font-size:10px; pointer-events:none; }
   .turnos { grid-area:turnos; display:flex; gap:3px; height:46px; align-items:stretch; overflow:hidden; }
-  .tn { flex:1 1 0; min-width:26px; max-width:180px; border:1px solid var(--linha); padding:3px 5px; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; background:rgba(5,9,14,.5); overflow:hidden; }
-  .tn:hover { border-color:var(--lab); } .tn.sel { border-color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent); }
+  .tn { flex:1 1 0; min-width:26px; max-width:180px; border:1px solid var(--linha); padding:3px 5px; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; background:rgba(7,5,13,.5); overflow:hidden; }
+  .tn:hover { border-color:var(--lab); } .tn.sel { border-color:var(--c); background:color-mix(in srgb, var(--c) 16%, transparent); }
   .tn.vivo { border-color:color-mix(in srgb, var(--c) 60%, transparent); }
-  .tn .a { font-size:10px; color:var(--lab); white-space:nowrap; overflow:hidden; } .tn .a b { color:#F0F6FC; font-weight:400; }
+  .tn .a { font-size:10px; color:var(--lab); white-space:nowrap; overflow:hidden; } .tn .a b { color:var(--branco); font-weight:400; }
   .tn .bar { display:flex; height:5px; gap:1px; } .tn .bar i { display:block; height:100%; }
-  .voz { grid-area:voz; min-height:2.6em; color:#E6EDF3; font-size:12.5px; border-top:1px solid var(--linha); padding-top:5px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .voz { grid-area:voz; min-height:2.6em; color:var(--branco); font-size:12.5px; border-top:1px solid var(--linha); padding-top:5px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
   .voz b { letter-spacing:.12em; margin-right:6px; }
   .voz .cur { display:inline-block; width:.6em; background:var(--c); animation:pulsa .8s steps(1) infinite; }
   .det { min-height:0; overflow:auto; font-size:12px; }
   .det h3 { font-size:10.5px; letter-spacing:.18em; color:var(--lab); font-weight:400; margin:4px 0 3px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .det .big { color:#F0F6FC; font-size:13px; }
+  .det .big { color:var(--branco); font-size:13px; }
   .det .kv { display:grid; grid-template-columns:auto 1fr; gap:1px 10px; } .det .kv span:nth-child(odd) { color:var(--lab); }
   .det .lst div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; } .det .lst div:hover { color:#fff; }
-  .det .cont { display:flex; flex-wrap:wrap; gap:4px 12px; margin:3px 0; } .det .cont span b { font-weight:400; color:#F0F6FC; }
+  .det .cont { display:flex; flex-wrap:wrap; gap:4px 12px; margin:3px 0; } .det .cont span b { font-weight:400; color:var(--branco); }
+  .busca { width:100%; background:rgba(7,5,13,.7); border:1px solid var(--linha); color:var(--txt); font:inherit; font-size:11.5px; padding:4px 8px; outline:none; flex:none; }
+  .busca:focus { border-color:var(--c); }
   .feed { min-height:0; overflow:hidden; font-size:11.5px; border-top:1px solid var(--linha); padding-top:4px; }
   .feed h3 { font-size:10.5px; letter-spacing:.18em; color:var(--lab); font-weight:400; margin-bottom:3px; }
   .ev { display:grid; grid-template-columns:62px 16px 80px 1fr; gap:4px; white-space:nowrap; padding:1px 2px; cursor:pointer; }
   .ev .h { color:var(--dim); } .ev .x { overflow:hidden; text-overflow:ellipsis; }
-  .ev.novo { animation:entra 1.6s ease-out; } .ev:hover { background:rgba(88,200,240,.07); }
-  .ev.marca { background:color-mix(in srgb, var(--c) 16%, transparent); }
-  @keyframes entra { from { background:color-mix(in srgb, var(--c) 30%, transparent); } }
+  .ev.novo { animation:entra 1.6s ease-out; } .ev:hover { background:rgba(180,140,255,.08); }
+  .ev.marca { background:color-mix(in srgb, var(--c) 18%, transparent); }
+  @keyframes entra { from { background:color-mix(in srgb, var(--c) 32%, transparent); } }
   .vazio { grid-area:grafo; display:flex; align-items:center; justify-content:center; color:var(--dim); letter-spacing:.3em; text-align:center; }
-
-  .busca { width:100%; background:rgba(5,9,14,.7); border:1px solid var(--linha); color:var(--txt); font:inherit; font-size:11.5px; padding:4px 8px; outline:none; flex:none; }
-  .busca:focus { border-color:var(--c); }
-  .alerta { color:#05090E; background:var(--amb); padding:0 6px; letter-spacing:.04em; }
+  .alerta { color:var(--bg); background:var(--amb); padding:0 6px; letter-spacing:.04em; }
   .alerta.forte { background:var(--verm); color:#fff; }
+
   footer { display:flex; gap:14px; align-items:center; color:var(--lab); font-size:11px; flex-wrap:wrap; }
   .lg { display:flex; gap:6px; flex-wrap:wrap; }
   .lg button { font-size:10.5px; padding:2px 8px; } .lg button::before { content:"●"; color:var(--k); margin-right:5px; }
   .lg button.off { opacity:.35; text-decoration:line-through; }
   footer .nota { margin-left:auto; color:var(--dim); }
-  #dica { position:fixed; z-index:60; pointer-events:none; display:none; background:rgba(8,14,20,.95); border:1px solid var(--linha); padding:7px 10px; font-size:12px; max-width:360px; }
-  #dica b { color:#F0F6FC; } #dica div { color:var(--lab); }
+  #dica { position:fixed; z-index:60; pointer-events:none; display:none; background:rgba(14,10,24,.96); border:1px solid var(--linha); padding:7px 10px; font-size:12px; max-width:360px; }
+  #dica b { color:var(--branco); } #dica div { color:var(--lab); }
+
+  /* ajuda */
+  #ajuda { position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background:rgba(4,2,8,.72); }
+  #ajuda.aberta { display:flex; }
+  #ajuda .cx { width:min(760px, 92vw); max-height:86vh; overflow:auto; background:#0F0A1C; border:1px solid var(--ac); padding:18px 22px; }
+  #ajuda h2 { font-size:14px; letter-spacing:.3em; color:var(--branco); margin-bottom:10px; display:flex; justify-content:space-between; }
+  #ajuda h4 { font-size:10.5px; letter-spacing:.2em; color:var(--lab); font-weight:400; margin:12px 0 5px; }
+  #ajuda .g { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:12px; }
+  #ajuda kbd { border:1px solid var(--dim); padding:0 6px; color:var(--branco); font:inherit; }
+  #ajuda .lgx { display:grid; grid-template-columns:repeat(2, 1fr); gap:3px 16px; font-size:12px; }
 </style>
 </head>
 <body>
 <canvas id="fundo"></canvas>
 <div id="app">
   <header>
-    <svg class="reator" viewBox="0 0 100 100">
-      <defs><radialGradient id="gn"><stop offset="0" stop-color="#E8FFFF"/><stop offset=".45" stop-color="#58C8F0"/><stop offset="1" stop-color="#58C8F0" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="50" cy="50" r="46" fill="none" stroke="#58C8F0" stroke-opacity=".25"/>
-      <g class="r1"><circle cx="50" cy="50" r="40" fill="none" stroke="#58C8F0" stroke-width="3" stroke-dasharray="14 7" stroke-opacity=".75"/></g>
-      <g class="r2"><circle cx="50" cy="50" r="30" fill="none" stroke="#7EE0FF" stroke-width="2" stroke-dasharray="40 12 6 12" stroke-opacity=".6"/></g>
-      <circle class="nucleo" cx="50" cy="50" r="18" fill="url(#gn)"/>
+    <svg class="reator" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><radialGradient id="gn"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#B48CFF"/><stop offset="1" stop-color="#B48CFF" stop-opacity="0"/></radialGradient></defs>
+      <g class="r1"><ellipse cx="50" cy="50" rx="44" ry="17" fill="none" stroke="#B48CFF" stroke-width="2" stroke-opacity=".8"/></g>
+      <g class="r2"><ellipse cx="50" cy="50" rx="44" ry="17" fill="none" stroke="#FF4D6D" stroke-width="2" stroke-opacity=".75" transform="rotate(60 50 50)"/></g>
+      <g class="r3"><ellipse cx="50" cy="50" rx="44" ry="17" fill="none" stroke="#F5F3FF" stroke-width="1.6" stroke-opacity=".6" transform="rotate(120 50 50)"/></g>
+      <circle class="nucleo" cx="50" cy="50" r="15" fill="url(#gn)"/>
     </svg>
     <div class="titulo"><h1>MOTOR DUPLO · CÉREBRO</h1><div>O QUE A IA CONSULTA E FAZ EM CADA MÁQUINA · DADOS REAIS DAS SESSÕES</div></div>
     <div class="frota" id="frota"></div>
     <div class="relogio"><b id="hora">--:--:--</b><div id="data">aguardando dados</div></div>
   </header>
+  <nav id="menu" aria-label="menu">
+    <button id="b-inicio" title="Volta à visão inicial: limpa seleção, pergunta, foco, busca, filtros e zoom (tecla H)">⌂ INÍCIO</button>
+    <button id="b-voltar" title="Volta um passo (Backspace ou Esc)">← VOLTAR</button>
+    <div id="trilha"></div>
+    <span class="esp"></span>
+    <button id="b-pausa" title="Congela os dados na tela para ler com calma (Espaço)">❚❚ PAUSAR</button>
+    <button id="b-gira" class="on" title="Liga ou desliga o giro das órbitas (G)">⟲ ÓRBITAS</button>
+    <button id="b-replay" title="Replay passo a passo da pergunta atual (R)">▶ REPLAY</button>
+    <button id="b-cent" title="Recentraliza o mapa e o zoom (C ou duplo clique)">⌖ CENTRALIZAR</button>
+    <button id="b-tela" title="Tela cheia (F)">⛶ TELA CHEIA</button>
+    <button id="b-ajuda" title="Atalhos e legenda (?)">? AJUDA</button>
+  </nav>
   <div id="aviso"></div>
   <main id="grade"></main>
   <footer>
     <div class="lg" id="legenda"></div>
-    <div class="nota">clique num nó, numa pergunta ou num evento · roda = zoom · arrastar = mover · duplo clique = recentrar · Esc limpa</div>
+    <div class="nota">clique num nó, numa pergunta ou num evento · roda = zoom · arrastar = mover · H = início</div>
   </footer>
 </div>
 <div id="dica"></div>
+<div id="ajuda" role="dialog" aria-label="ajuda">
+  <div class="cx">
+    <h2><span>COMO USAR</span><button id="b-fecha">✕ FECHAR</button></h2>
+    <h4>O MAPA (ÁTOMO)</h4>
+    <div style="font-size:12px">O núcleo é a sessão da IA. Cada órbita guarda um tipo de coisa. A de dentro tem as <b>fontes</b> (contexto e memória que ela consultou), a do meio os <b>arquivos e buscas</b>, a de fora as <b>ações</b> (comandos, web, agentes, conectores). O tamanho da bolinha é quantas vezes foi usada. O brilho mostra o quanto foi recente. Anel vermelho quer dizer que o arquivo foi alterado. Os pontos que correm na linha mostram a direção: entrando (ela leu) ou saindo (ela agiu). Os núcleos menores são outras sessões rodando ao mesmo tempo.</div>
+    <h4>ATALHOS</h4>
+    <div class="g">
+      <kbd>H</kbd><span>início: volta tudo ao normal</span>
+      <kbd>Esc</kbd> <span>volta um passo (fecha a seleção, depois a pergunta, depois o foco)</span>
+      <kbd>Espaço</kbd><span>pausar ou retomar os dados ao vivo</span>
+      <kbd>G</kbd><span>liga ou desliga o giro das órbitas</span>
+      <kbd>R</kbd><span>replay da pergunta atual</span>
+      <kbd>C</kbd><span>centralizar o mapa</span>
+      <kbd>F</kbd><span>tela cheia</span>
+      <kbd>/</kbd><span>buscar nos eventos</span>
+      <kbd>?</kbd><span>esta ajuda</span>
+    </div>
+    <h4>MOUSE</h4>
+    <div class="g">
+      <kbd>clique no nó</kbd><span>detalhes e linha do tempo dele</span>
+      <kbd>clique no núcleo</kbd><span>foca só naquela sessão</span>
+      <kbd>clique na pergunta</kbd><span>mostra só o que aconteceu nela (e libera o replay)</span>
+      <kbd>roda</kbd><span>zoom; arrastar o fundo move o mapa; arrastar um nó estica a ligação</span>
+      <kbd>legenda</kbd><span>clique num tipo para esconder ou mostrar</span>
+    </div>
+    <h4>CORES</h4>
+    <div class="lgx" id="ajuda-cores"></div>
+  </div>
+</div>
 <script>
 'use strict';
+/* paleta: roxo (fontes), branco (arquivos e leitura), vermelho (ações e alterações) */
 const TIPO = {
-  contexto:{c:'#7AA2FF', n:'contexto', a:0, f:'hex'}, memoria:{c:'#A5D66B', n:'memória', a:0, f:'diam'},
-  arquivo:{c:'#58C8F0', n:'arquivo', a:1, f:'circ'}, busca:{c:'#E6EDF3', n:'busca', a:1, f:'tri'},
-  comando:{c:'#E3B341', n:'comando', a:2, f:'quad'}, web:{c:'#B48CFF', n:'web', a:2, f:'tri'},
-  agente:{c:'#F778BA', n:'agente', a:2, f:'diam'}, skill:{c:'#A5D66B', n:'skill', a:2, f:'hex'},
-  mcp:{c:'#39D0B0', n:'conector', a:2, f:'quad'}, ferramenta:{c:'#7D8590', n:'ferramenta', a:2, f:'circ'}
+  contexto:{c:'#B48CFF', n:'contexto', a:0, f:'hex',  x:'arquivo de instruções carregado no contexto'},
+  memoria: {c:'#E879F9', n:'memória',  a:0, f:'diam', x:'memória que a IA recordou ou gravou'},
+  arquivo: {c:'#F5F3FF', n:'arquivo',  a:1, f:'circ', x:'arquivo lido ou alterado'},
+  busca:   {c:'#C9B8FF', n:'busca',    a:1, f:'tri',  x:'busca por texto ou por nome de arquivo'},
+  comando: {c:'#FF4D6D', n:'comando',  a:2, f:'quad', x:'programa executado no terminal'},
+  web:     {c:'#FF8FA3', n:'web',      a:2, f:'tri',  x:'site ou pesquisa na web'},
+  agente:  {c:'#F472B6', n:'agente',   a:2, f:'diam', x:'subagente que trabalhou em paralelo'},
+  skill:   {c:'#DDD0FF', n:'skill',    a:2, f:'hex',  x:'roteiro pronto (skill) que ela usou'},
+  mcp:     {c:'#FF6B9A', n:'conector', a:2, f:'quad', x:'conector externo (navegador, Drive…)'},
+  ferramenta:{c:'#8A829E', n:'ferramenta', a:2, f:'circ', x:'outra ferramenta'}
 };
 const EV = {   // icone, rotulo, cor, direcao do pulso (1 = informacao entrando, -1 = acao saindo)
-  pergunta:['❯','PERGUNTA','#D2A8FF',0], contexto:['◈','CONTEXTO','#7AA2FF',1], memoria:['✦','MEMÓRIA','#A5D66B',1],
-  pensa:['◌','PENSA','#58C8F0',0], le:['◧','LEU','#58C8F0',1], busca:['⌕','BUSCOU','#E6EDF3',1], executa:['▶','EXECUTA','#E3B341',-1],
-  edita:['✎','EDITOU','#F0883E',-1], web:['⊕','WEB','#B48CFF',1], agente:['⑂','AGENTE','#F778BA',-1], skill:['★','SKILL','#A5D66B',1],
-  plano:['☰','PLANO','#7D8590',0], responde:['◀','RESPOSTA','#3FB950',0], conclui:['✔','CONCLUIU','#3FB950',0],
-  erro:['✖','ERRO','#F85149',0], ferramenta:['⚙','FERRAMENTA','#39D0B0',-1]
+  pergunta:['❯','PERGUNTA','#F5F3FF',0], contexto:['◈','CONTEXTO','#B48CFF',1], memoria:['✦','MEMÓRIA','#E879F9',1],
+  pensa:['◌','PENSA','#C9B8FF',0], le:['◧','LEU','#F5F3FF',1], busca:['⌕','BUSCOU','#C9B8FF',1], executa:['▶','EXECUTA','#FF6B81',-1],
+  edita:['✎','EDITOU','#FF4D6D',-1], web:['⊕','WEB','#FF8FA3',1], agente:['⑂','AGENTE','#F472B6',-1], skill:['★','SKILL','#DDD0FF',1],
+  plano:['☰','PLANO','#8A829E',0], responde:['◀','RESPOSTA','#D8C7FF',0], conclui:['✔','CONCLUIU','#B48CFF',0],
+  erro:['✖','ERRO','#FF2E4D',0], ferramenta:['⚙','FERRAMENTA','#FF6B9A',-1]
 };
-const ANEL = [0.30, 0.58, 0.86], NOME_ANEL = ['FONTES · CONTEXTO E MEMÓRIA', 'ARQUIVOS E BUSCAS', 'AÇÕES · COMANDOS, WEB, AGENTES'];
+const PAL = ['#B48CFF', '#FF4D6D', '#F5F3FF', '#F472B6'];   // cor de cada maquina, pela ordem
+const ANEL = [0.34, 0.63, 0.92], INCL = [-0.18, 0.88, 1.93];   // raio e inclinacao de cada orbita (60 graus entre elas)
+const NOME_ANEL = ['FONTES', 'ARQUIVOS E BUSCAS', 'AÇÕES'];
 const GRUPO = { le:'leituras', busca:'buscas', edita:'edições', executa:'comandos', web:'web', memoria:'memória', contexto:'contexto', erro:'erros', agente:'agentes', ferramenta:'conectores', pensa:'pensamentos', responde:'respostas' };
 function poe(el, html) { if (el._h === html) return false; const st = el.scrollTop; el.innerHTML = html; el._h = html; el.scrollTop = st; return true; }
 const OFF = new Set(JSON.parse(localStorage.getItem('cerebro.off') || '[]'));
@@ -155,26 +228,28 @@ const dur = ms => { const s = Math.max(0, Math.round(ms/1000)); return s < 60 ? 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
 const dirDe = k => (EV[{arquivo:'le', memoria:'memoria', contexto:'contexto', comando:'executa', web:'web', busca:'busca'}[k]] || [0,0,0,-1])[3];
+let PAUSA = false, GIRA = true;
 
 /* legenda = filtros */
 function legenda() {
   const tipos = Object.entries(TIPO).filter(([k, t], i, a) => a.findIndex(u => u[1].n === t.n) === i);
-  $('#legenda').innerHTML = tipos.map(([k, t]) => `<button data-k="${k}" class="${OFF.has(k) ? 'off' : ''}" style="--k:${t.c}" title="mostrar/esconder ${t.n}">${t.n}</button>`).join('');
-  $('#legenda').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; OFF.has(k) ? OFF.delete(k) : OFF.add(k); localStorage.setItem('cerebro.off', JSON.stringify([...OFF])); legenda(); });
+  $('#legenda').innerHTML = tipos.map(([k, t]) => `<button data-k="${k}" class="${OFF.has(k) ? 'off' : ''}" style="--k:${t.c}" title="${t.x}: clique para esconder ou mostrar">${t.n}</button>`).join('');
+  $('#legenda').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; OFF.has(k) ? OFF.delete(k) : OFF.add(k); salvaOff(); legenda(); });
+  $('#ajuda-cores').innerHTML = tipos.map(([k, t]) => `<span><span style="color:${t.c}">●</span> <b>${t.n}</b>: ${t.x}</span>`).join('') + '<span><span style="color:#FF4D6D">◯</span> <b>anel vermelho</b>: arquivo alterado</span>';
 }
+function salvaOff() { localStorage.setItem('cerebro.off', JSON.stringify([...OFF])); }
 legenda();
 
 /* fundo */
 const F = $('#fundo'), fx = F.getContext('2d'); let po = [];
-function tamFundo() { F.width = innerWidth; F.height = innerHeight; po = Array.from({length:50}, () => ({x:Math.random()*F.width, y:Math.random()*F.height, v:.08+Math.random()*.2, r:Math.random()*1.3})); }
+function tamFundo() { F.width = innerWidth; F.height = innerHeight; po = Array.from({length:60}, () => ({x:Math.random()*F.width, y:Math.random()*F.height, v:.06+Math.random()*.18, r:Math.random()*1.4, k:Math.random() < .25})); }
 addEventListener('resize', tamFundo); tamFundo();
 function desenhaFundo() {
   fx.clearRect(0, 0, F.width, F.height);
-  fx.strokeStyle = 'rgba(88,200,240,.025)'; fx.lineWidth = 1;
+  fx.strokeStyle = 'rgba(180,140,255,.025)'; fx.lineWidth = 1;
   for (let x = 0; x < F.width; x += 56) { fx.beginPath(); fx.moveTo(x, 0); fx.lineTo(x, F.height); fx.stroke(); }
   for (let y = 0; y < F.height; y += 56) { fx.beginPath(); fx.moveTo(0, y); fx.lineTo(F.width, y); fx.stroke(); }
-  fx.fillStyle = 'rgba(88,200,240,.3)';
-  for (const p of po) { p.y -= p.v; if (p.y < 0) { p.y = F.height; p.x = Math.random()*F.width; } fx.globalAlpha = .2 + p.r/4; fx.fillRect(p.x, p.y, p.r, p.r); }
+  for (const p of po) { p.y -= p.v; if (p.y < 0) { p.y = F.height; p.x = Math.random()*F.width; } fx.fillStyle = p.k ? 'rgba(255,77,109,.45)' : 'rgba(200,180,255,.35)'; fx.globalAlpha = .2 + p.r/4; fx.fillRect(p.x, p.y, p.r, p.r); }
   fx.globalAlpha = 1;
 }
 
@@ -187,66 +262,133 @@ function criaPainel(m) {
       <div class="ctx"><div class="l"><span>TOKENS NA JANELA DE CONTEXTO</span><span class="mod"></span></div><div class="v">—</div><canvas class="spark" height="48"></canvas></div></div>
     <div class="sessao"><div class="t"></div><div class="p"></div></div>
     <div class="agora"></div>
-    <div class="palco"><canvas class="grafo"></canvas><div class="ferr"><button class="b-cent" title="recentrar">⌖ centro</button></div><div class="dicas"></div></div>
+    <div class="palco"><canvas class="grafo"></canvas><div class="dicas"></div></div>
     <div class="turnos"></div>
     <div class="voz"></div>
-    <div class="lado"><div class="det"></div><input class="busca" placeholder="filtrar eventos (arquivo, comando, erro…)" spellcheck="false"><div class="feed"></div></div>`;
+    <div class="lado"><div class="det"></div><input class="busca" placeholder="filtrar eventos (arquivo, comando, erro…)   tecla /" spellcheck="false"><div class="feed"></div></div>`;
   $('#grade').appendChild(el);
-  const P = { el, m, nos:new Map(), hubs:new Map(), arestas:[], ondas:[], vistos:new Set(), primeiro:true, hover:null,
-              vozTxt:'', vozAlvo:'', vozK:'', vw:{s:1, x:0, y:0}, sel:null, turno:null, foco:null, replay:null, T:[], evs:[] };
+  const P = { el, m, nos:new Map(), hubs:new Map(), arestas:[], ondas:[], vistos:new Set(), primeiro:true, hover:null, rt:0, tAnt:0,
+              vozTxt:'', vozAlvo:'', vozK:'', vw:{s:1, x:0, y:0}, sel:null, turno:null, foco:null, replay:null, q:'', T:[], evs:[] };
   P.cv = el.querySelector('.grafo'); P.cx = P.cv.getContext('2d');
   const mundo = e => { const r = P.cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; return { sx, sy, x:(sx - P.vw.x)/P.vw.s, y:(sy - P.vw.y)/P.vw.s }; };
   P.cv.addEventListener('mousemove', e => {
     const p = mundo(e); P.mx = p.x; P.my = p.y; P.cliX = e.clientX; P.cliY = e.clientY;
     if (P.drag) {
-      if (P.drag.no) { P.drag.no.x = p.x; P.drag.no.y = p.y; P.drag.no.vx = P.drag.no.vy = 0; }
+      if (P.drag.no) { P.drag.no.x = p.x; P.drag.no.y = p.y; }
       else { P.vw.x = P.drag.vx + (p.sx - P.drag.sx); P.vw.y = P.drag.vy + (p.sy - P.drag.sy); }
       if (Math.abs(p.sx - P.drag.sx) + Math.abs(p.sy - P.drag.sy) > 3) P.drag.moveu = true;
     }
   });
-  P.cv.addEventListener('mousedown', e => { const p = mundo(e); P.drag = { no:P.hover && P.hover.d ? P.hover : null, sx:p.sx, sy:p.sy, vx:P.vw.x, vy:P.vw.y, moveu:false }; if (P.drag.no) P.drag.no.fixo = true; P.cv.classList.add('arrasta'); });
+  P.cv.addEventListener('mousedown', e => { const p = mundo(e); P.drag = { no:P.hover && P.hover.d ? P.hover : null, sx:p.sx, sy:p.sy, vx:P.vw.x, vy:P.vw.y, moveu:false }; P.cv.classList.add('arrasta'); });
   addEventListener('mouseup', () => {
     if (!P.drag) return;
     const d = P.drag; P.drag = null; P.cv.classList.remove('arrasta');
-    if (d.no) d.no.fixo = false;
     if (!d.moveu) {   // clique
       if (P.hover && P.hover.d) seleciona(P, P.hover.id);
       else if (P.hover && P.hover.s) { P.foco = P.foco === P.hover.id ? null : P.hover.id; P.sel = null; detalhe(P); }
-      else { P.sel = null; P.foco = null; detalhe(P); }
+      else if (P.sel) { P.sel = null; detalhe(P); feed(P); }
     }
   });
   P.cv.addEventListener('mouseleave', () => { P.mx = null; P.hover = null; esconderDica(P); });
   P.cv.addEventListener('wheel', e => { e.preventDefault(); const p = mundo(e), k = Math.exp(-e.deltaY*.0012), s = Math.max(.4, Math.min(4, P.vw.s*k)); P.vw.x = p.sx - p.x*s; P.vw.y = p.sy - p.y*s; P.vw.s = s; }, { passive:false });
   P.cv.addEventListener('dblclick', () => { P.vw = {s:1, x:0, y:0}; });
-  el.querySelector('.b-cent').onclick = () => { P.vw = {s:1, x:0, y:0}; };
   el.querySelector('.det').addEventListener('click', ev => cliqueDet(P, ev));
   el.querySelector('.busca').addEventListener('input', ev => { P.q = ev.target.value.trim().toLowerCase(); feed(P); });
   const fd = el.querySelector('.feed');
   fd.addEventListener('click', ev => { const r = ev.target.closest('.ev'); if (r && r.dataset.no) seleciona(P, r.dataset.no); });
   fd.addEventListener('mouseover', ev => { const r = ev.target.closest('.ev'); P.realce = r ? r.dataset.no : null; });
   fd.addEventListener('mouseleave', () => P.realce = null);
-  el.querySelector('.turnos').addEventListener('click', ev => { const d = ev.target.closest('.tn[data-i]'); if (!d) return; const i = +d.dataset.i; P.turno = P.turno === i ? null : i; P.replay = null; P.sel = null; turnos(P); feed(P); detalhe(P); });
+  el.querySelector('.turnos').addEventListener('click', ev => { const d = ev.target.closest('.tn[data-i]'); if (!d) return; const i = +d.dataset.i; P.turno = P.turno === i ? null : i; P.replay = null; P.sel = null; atualizaUI(P); });
   return P;
 }
-function seleciona(P, id) { P.sel = P.sel === id ? null : id; detalhe(P); feed(P); }
-addEventListener('keydown', e => { if (e.key === 'Escape') for (const P of PAINEIS.values()) { P.sel = null; P.turno = null; P.foco = null; P.replay = null; detalhe(P); turnos(P); feed(P); } });
+function atualizaUI(P) { turnos(P); feed(P); detalhe(P); trilha(); }
+function seleciona(P, id) { P.sel = P.sel === id ? null : id; detalhe(P); feed(P); trilha(); }
+
+/* ---------- navegacao: inicio, voltar, trilha "voce esta em" ---------- */
+function inicio() {
+  OFF.clear(); salvaOff(); legenda();
+  for (const P of PAINEIS.values()) {
+    P.sel = null; P.turno = null; P.foco = null; P.replay = null; P.q = ''; P.vw = {s:1, x:0, y:0};
+    P.el.querySelector('.busca').value = ''; atualizaUI(P);
+  }
+  if (PAUSA) alternaPausa();
+  trilha();
+}
+function voltar() {   // desfaz o passo mais especifico primeiro
+  if ($('#ajuda').classList.contains('aberta')) { ajuda(false); return; }
+  for (const P of PAINEIS.values()) {
+    if (P.replay) P.replay = null;
+    else if (P.sel) P.sel = null;
+    else if (P.turno != null) P.turno = null;
+    else if (P.foco) P.foco = null;
+    else if (P.q) { P.q = ''; P.el.querySelector('.busca').value = ''; }
+    else if (P.vw.s !== 1 || P.vw.x || P.vw.y) P.vw = {s:1, x:0, y:0};
+    atualizaUI(P);
+  }
+}
+function trilha() {
+  const P = [...PAINEIS.values()].find(p => p.sel || p.turno != null || p.foco || p.q || p.replay) || [...PAINEIS.values()][0];
+  const cr = [['inicio', 'Visão geral']];
+  if (P) {
+    if (P.foco && P.hubs.get(P.foco)) cr.push(['foco', 'Sessão: ' + P.hubs.get(P.foco).s.titulo.slice(0, 30)]);
+    if (P.turno != null && P.T[P.turno]) cr.push(['turno', 'Pergunta #' + P.T[P.turno].n]);
+    if (P.sel && P.nos.get(P.sel)) cr.push(['sel', 'Nó: ' + P.nos.get(P.sel).d.r]);
+  }
+  const tags = [];
+  if (P && P.replay) tags.push(['REPLAY', true]);
+  if (PAUSA) tags.push(['PAUSADO', true]);
+  if (P && P.q) tags.push([`busca "${P.q}"`]);
+  if (OFF.size) tags.push([`${OFF.size} tipo(s) escondido(s)`]);
+  if (P && Math.abs(P.vw.s - 1) > .01) tags.push([`zoom ${P.vw.s.toFixed(1)}×`]);
+  const html = 'VOCÊ ESTÁ EM ' + cr.map(([k, t], i) => `<button class="cr${i === cr.length - 1 ? ' fim' : ''}" data-k="${k}">${esc(t)}</button>`).join('<span>›</span>') +
+               tags.map(([t, f]) => `<span class="tag${f ? ' forte' : ''}">${esc(t)}</span>`).join('');
+  poe($('#trilha'), html);
+}
+$('#trilha').addEventListener('click', ev => {
+  const b = ev.target.closest('.cr'); if (!b || b.classList.contains('fim')) return;
+  const k = b.dataset.k;
+  if (k === 'inicio') { for (const P of PAINEIS.values()) { P.sel = null; P.turno = null; P.foco = null; P.replay = null; atualizaUI(P); } }
+  else for (const P of PAINEIS.values()) { if (k === 'foco') { P.turno = null; P.sel = null; } if (k === 'turno') P.sel = null; atualizaUI(P); }
+});
+function alternaPausa() { PAUSA = !PAUSA; const b = $('#b-pausa'); b.classList.toggle('on', PAUSA); b.textContent = PAUSA ? '▶ RETOMAR' : '❚❚ PAUSAR'; if (!PAUSA) render(); trilha(); }
+function alternaGiro() { GIRA = !GIRA; $('#b-gira').classList.toggle('on', GIRA); }
+function replayAtual() { for (const P of PAINEIS.values()) { if (!P.T.length) continue; const i = P.turno != null ? P.turno : P.T.length - 1; P.turno = i; P.sel = null; atualizaUI(P); P.replay = { t:P.T[i], i:0, prox:performance.now(), vistos:new Set() }; break; } }
+function centraliza() { for (const P of PAINEIS.values()) P.vw = {s:1, x:0, y:0}; }
+function telaCheia() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+function ajuda(abrir) { $('#ajuda').classList.toggle('aberta', abrir ?? !$('#ajuda').classList.contains('aberta')); }
+$('#b-inicio').onclick = inicio; $('#b-voltar').onclick = voltar; $('#b-pausa').onclick = alternaPausa; $('#b-gira').onclick = alternaGiro;
+$('#b-replay').onclick = replayAtual; $('#b-cent').onclick = centraliza; $('#b-tela').onclick = telaCheia; $('#b-ajuda').onclick = () => ajuda();
+$('#b-fecha').onclick = () => ajuda(false); $('#ajuda').addEventListener('click', e => { if (e.target.id === 'ajuda') ajuda(false); });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') { e.target.blur(); } return; }
+  const k = e.key.toLowerCase();
+  if (k === 'escape' || k === 'backspace') { e.preventDefault(); voltar(); }
+  else if (k === 'h' || k === 'home') inicio();
+  else if (k === ' ') { e.preventDefault(); alternaPausa(); }
+  else if (k === 'g') alternaGiro();
+  else if (k === 'r') replayAtual();
+  else if (k === 'c') centraliza();
+  else if (k === 'f') telaCheia();
+  else if (k === '?') ajuda();
+  else if (k === '/') { e.preventDefault(); const b = document.querySelector('.busca'); if (b) b.focus(); }
+});
 
 function anel(cv, pct, cor, rot, val) {
   const c = cv.getContext('2d'), w = cv.width, r = w/2 - 9;
   c.clearRect(0, 0, w, w); c.lineCap = 'round';
-  c.strokeStyle = 'rgba(125,133,144,.2)'; c.lineWidth = 8; c.beginPath(); c.arc(w/2, w/2, r, .75*Math.PI, 2.25*Math.PI); c.stroke();
-  if (pct != null) { const k = pct >= 90 ? '#F85149' : pct >= 75 ? '#E3B341' : cor; c.strokeStyle = k; c.beginPath(); c.arc(w/2, w/2, r, .75*Math.PI, (.75 + 1.5*Math.min(1, pct/100))*Math.PI); c.stroke(); }
-  c.fillStyle = '#F0F6FC'; c.font = 'bold 24px Cascadia Mono, Consolas'; c.textAlign = 'center'; c.fillText(val, w/2, w/2 + 7);
-  c.fillStyle = '#7D8590'; c.font = '15px Cascadia Mono, Consolas'; c.fillText(rot, w/2, w/2 + 33);
+  c.strokeStyle = 'rgba(138,130,158,.22)'; c.lineWidth = 8; c.beginPath(); c.arc(w/2, w/2, r, .75*Math.PI, 2.25*Math.PI); c.stroke();
+  if (pct != null) { const k = pct >= 90 ? '#FF2E4D' : pct >= 75 ? '#FFB547' : cor; c.strokeStyle = k; c.beginPath(); c.arc(w/2, w/2, r, .75*Math.PI, (.75 + 1.5*Math.min(1, pct/100))*Math.PI); c.stroke(); }
+  c.fillStyle = '#F5F3FF'; c.font = 'bold 24px Cascadia Mono, Consolas'; c.textAlign = 'center'; c.fillText(val, w/2, w/2 + 7);
+  c.fillStyle = '#8A829E'; c.font = '15px Cascadia Mono, Consolas'; c.fillText(rot, w/2, w/2 + 33);
 }
 function spark(cv, vals, cor) {
   const w = (cv.clientWidth || 150) * 2, h = cv.height; cv.width = w; const c = cv.getContext('2d'); c.clearRect(0, 0, w, h);
-  if (!vals || vals.length < 2) { c.fillStyle = '#484F58'; c.font = '18px Consolas'; c.fillText('sem histórico ainda', 4, h - 14); return; }
+  if (!vals || vals.length < 2) { c.fillStyle = '#4E4763'; c.font = '18px Consolas'; c.fillText('sem histórico ainda', 4, h - 14); return; }
   const mx = Math.max(...vals), mn = Math.min(...vals)*.9, X = i => i/(vals.length - 1)*(w - 4) + 2, Y = v => h - 4 - (v - mn)/(mx - mn || 1)*(h - 10);
   const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, hexA(cor, .3)); g.addColorStop(1, hexA(cor, 0));
   c.beginPath(); c.moveTo(X(0), h); vals.forEach((v, i) => c.lineTo(X(i), Y(v))); c.lineTo(X(vals.length - 1), h); c.fillStyle = g; c.fill();
   c.beginPath(); vals.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.strokeStyle = cor; c.lineWidth = 2; c.stroke();
-  for (let i = 1; i < vals.length; i++) if (vals[i] < vals[i-1]*.6) { c.strokeStyle = '#E3B341'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(X(i), 0); c.lineTo(X(i), h); c.stroke(); c.setLineDash([]); }
+  for (let i = 1; i < vals.length; i++) if (vals[i] < vals[i-1]*.6) { c.strokeStyle = '#FF4D6D'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(X(i), 0); c.lineTo(X(i), h); c.stroke(); c.setLineDash([]); }
 }
 
 /* ---------- perguntas (turnos): da pergunta ate a ultima acao antes da proxima ---------- */
@@ -284,12 +426,12 @@ function aplica(P, m) {
   const rp = m.ram_total ? Math.round(100*m.ram_usada/m.ram_total) : null;
   anel(P.el.querySelector('.a-ram'), m.online ? rp : null, m.cor, 'RAM', m.online && rp != null ? rp + '%' : '—');
   const ch = S ? (S.ctxhist || []) : [], picos = ch.filter((v, i, a) => i < a.length - 1 && a[i+1] < v*.6), nComp = picos.length;
-  P.pico = picos.length ? picos[picos.length - 1] : null;
+  P.pico = picos.length ? picos[picos.length - 1] : null; P.picoMax = picos.length ? Math.max(...picos) : null;
   const gerado = S ? (S.uso || []).reduce((a, u) => a + (u.o || 0), 0) : 0;
-  P.el.querySelector('.ctx .v').innerHTML = S ? `${fmtTok(S.contexto)} <small>${nComp ? '· compactou ' + nComp + '× (traço laranja), a última em ' + fmtTok(P.pico) : ''}${gerado ? ' · IA gerou ' + fmtTok(gerado) + ' tokens na janela lida' : ''} · ${ses.length} sessão(ões)</small>` : '—';
+  P.el.querySelector('.ctx .v').innerHTML = S ? `${fmtTok(S.contexto)} <small>${nComp ? '· compactou ' + nComp + '× (traço vermelho), a última em ' + fmtTok(P.pico) : ''}${gerado ? ' · IA gerou ' + fmtTok(gerado) + ' tokens na janela lida' : ''} · ${ses.length} sessão(ões)</small>` : '—';
   P.el.querySelector('.ctx .mod').textContent = S && S.modelo ? S.modelo.replace(/^claude-/, '').replace(/-(\d+)-(\d+)$/, ' $1.$2') : '';
   spark(P.el.querySelector('.spark'), S ? S.ctxhist : null, m.cor);
-  P.el.querySelector('.sessao .t').innerHTML = S ? `▣ ${esc(S.titulo)} <span>· ${esc(S.projeto)}${ses.length > 1 ? ' · +' + (ses.length - 1) + ' em paralelo (centros menores)' : ''}</span>` : '<span>nenhuma sessão do Claude Code nas últimas 48 h</span>';
+  P.el.querySelector('.sessao .t').innerHTML = S ? `▣ ${esc(S.titulo)} <span>· ${esc(S.projeto)}${ses.length > 1 ? ' · +' + (ses.length - 1) + ' em paralelo (núcleos menores)' : ''}</span>` : '<span>nenhuma sessão do Claude Code nas últimas 48 h</span>';
   P.el.querySelector('.sessao .p').innerHTML = S && S.pergunta ? `<b>❯</b> ${esc(S.pergunta)}` : '';
 
   // grafo: nos compartilhados entre sessoes viram um so
@@ -299,11 +441,11 @@ function aplica(P, m) {
     const hid = 'S:' + s.id; hubsVivos.add(hid);
     let h = P.hubs.get(hid); if (!h) { h = { id:hid, x:0, y:0 }; P.hubs.set(hid, h); }
     Object.assign(h, { i, s, ult:data(s.ultima) });
-    const lista = i === 0 ? (s.nos || []) : (s.nos || []).filter(x => x.k !== 'contexto' && x.k !== 'memoria').slice(0, 22);
+    const lista = i === 0 ? (s.nos || []) : (s.nos || []).filter(x => x.k !== 'contexto' && x.k !== 'memoria').slice(0, 16);
     for (const n of lista) {
       vivos.add(n.id);
       let no = P.nos.get(n.id);
-      if (!no) { no = { id:n.id, x:null, y:null, vx:0, vy:0, hubs:new Set(), dono:null, dNovo:null }; P.nos.set(n.id, no); }
+      if (!no) { no = { id:n.id, x:null, y:null, hubs:new Set(), dono:null, dNovo:null, z:0 }; P.nos.set(n.id, no); }
       if (!no.dono) no.dono = hid;
       no.hubs.add(hid);
       if (!no.dNovo) no.dNovo = { ...n };
@@ -326,7 +468,7 @@ function aplica(P, m) {
 
   P.T = calcTurnos(S, ativo);
   if (P.turno != null && P.turno >= P.T.length) P.turno = null;
-  agoraLinha(P, S, ativo); turnos(P); feed(P); detalhe(P);
+  agoraLinha(P, S, ativo); atualizaUI(P);
 
   if (!P.replay) {
     const vz = S ? [...(S.eventos||[])].reverse().find(e => ['pensa','responde','pergunta','conclui'].includes(e.k)) : null;
@@ -346,16 +488,15 @@ function agoraLinha(P, S, ativo) {
   const ue = (S.eventos || [])[(S.eventos || []).length - 1], T = P.T[P.T.length - 1];
   const d = ue ? (EV[ue.k] || EV.ferramenta) : null;
   el.innerHTML = (d ? `<span>${ativo ? 'AGORA' : 'ÚLTIMA AÇÃO'} <span class="k" style="color:${d[2]}">${d[0]} ${d[1]}</span> <b>${esc(ue.x.slice(0, 80))}</b> · há ${ha(agora() - data(ue.t))}</span>` : '') +
-    alertas(P, S, ativo, T) + (T ? `<span>PERGUNTA ATUAL <b>${T.parcial ? '≥ ' : ''}${dur((ativo ? agora() : T.fim) - T.ini)}</b>${ativo ? ' e contando' : ''} · ${T.ev.length} passos${T.erros.length ? ` · <span style="color:#F85149">${T.erros.length} erro(s)</span>` : ''}</span>` : '');
+    alertas(P, S, ativo, T) + (T ? `<span>PERGUNTA ATUAL <b>${T.parcial ? '≥ ' : ''}${dur((ativo ? agora() : T.fim) - T.ini)}</b>${ativo ? ' e contando' : ''} · ${T.ev.length} passos${T.erros.length ? ` · <span style="color:#FF2E4D">${T.erros.length} erro(s)</span>` : ''}</span>` : '');
 }
-
 function alertas(P, S, ativo, T) {
   const a = [];
   if (T && T.vivo) {
     const ult = T.ev.slice(-12), nErr = ult.filter(e => e.k === 'erro').length;
     if (nErr >= 3) a.push([`⚠ ${nErr} erros nos últimos ${ult.length} passos: pode estar travada num loop`, true]);
   }
-  if (P.pico && S.contexto >= .85*P.pico) a.push([`⚠ contexto em ${Math.round(100*S.contexto/P.pico)}% do ponto em que compactou da última vez`, S.contexto >= .95*P.pico]);
+  if (P.picoMax && S.contexto >= .85*P.picoMax && S.contexto <= P.picoMax) a.push([`⚠ contexto em ${Math.round(100*S.contexto/P.picoMax)}% do maior ponto em que já compactou (${fmtTok(P.picoMax)})`, S.contexto >= .95*P.picoMax]);
   return a.map(([t, f]) => `<span class="alerta${f ? ' forte' : ''}">${esc(t)}</span>`).join('');
 }
 function barraCont(cont, larg) {
@@ -365,7 +506,7 @@ function barraCont(cont, larg) {
 function turnos(P) {
   const el = P.el.querySelector('.turnos'), T = P.T.slice(-14);
   poe(el, T.map(t => `<div class="tn${P.turno === t.n - 1 ? ' sel' : ''}${t.vivo ? ' vivo' : ''}" data-i="${t.n - 1}" title="${esc(t.q)}">
-      <div class="a"><b>#${t.n}</b> ${t.vivo ? 'agora' : (t.parcial ? '≥' : '') + dur(t.dur)} · ${t.ev.length}p${t.tok ? ' · ' + fmtTok(t.tok) + '↑' : ''}${t.erros.length ? ' · <span style="color:#F85149">' + t.erros.length + '✖</span>' : ''}</div>
+      <div class="a"><b>#${t.n}</b> ${t.vivo ? 'agora' : (t.parcial ? '≥' : '') + dur(t.dur)} · ${t.ev.length}p${t.tok ? ' · ' + fmtTok(t.tok) + '↑' : ''}${t.erros.length ? ' · <span style="color:#FF2E4D">' + t.erros.length + '✖</span>' : ''}</div>
       <div class="a">${esc(t.q.slice(0, 40))}</div><div class="bar">${barraCont(t.cont, 120)}</div></div>`).join('') ||
     '<div class="tn" style="max-width:none;cursor:default"><div class="a">as perguntas desta sessão aparecem aqui</div></div>');
 }
@@ -373,38 +514,37 @@ function feed(P) {
   const el = P.el.querySelector('.feed');
   let lista = P.evs, tit = 'EVENTOS · todas as sessões ativas';
   if (P.turno != null && P.T[P.turno]) { const t = P.T[P.turno]; lista = t.ev.map(e => ({ ...e, hub:'S:' + P.S.id, ses:P.S.titulo, ch:P.S.id + e.t + e.k + e.x })); tit = `EVENTOS · pergunta #${t.n}`; }
-  if (P.q) { lista = lista.filter(e => (e.x + ' ' + (EV[e.k] || EV.ferramenta)[1] + ' ' + (e.no || '')).toLowerCase().includes(P.q)); tit += ` · filtro "${esc(P.q)}" · ${lista.length}`; }
+  if (P.q) { lista = lista.filter(e => (e.x + ' ' + (EV[e.k] || EV.ferramenta)[1] + ' ' + (e.no || '')).toLowerCase().includes(P.q)); tit += ` · busca "${esc(P.q)}" · ${lista.length}`; }
   const linhas = lista.slice(-80).reverse();
-  el._novo = `<h3>${tit}</h3>` + linhas.map(e => {
+  poe(el, `<h3>${tit}</h3>` + linhas.map(e => {
     const d = EV[e.k] || EV.ferramenta;
     return `<div class="ev${P.novos && P.novos.has(e.ch) ? ' novo' : ''}${P.sel && e.no === P.sel ? ' marca' : ''}" data-no="${esc(e.no||'')}" title="${esc(e.ses)} · ${esc(e.x)}"><span class="h">${e.t.slice(11)}</span><span style="color:${d[2]}">${d[0]}</span><span style="color:${d[2]}">${d[1]}</span><span class="x">${esc(e.x)}</span></div>`;
-  }).join('');
-  poe(el, el._novo);
+  }).join(''));
 }
 
 /* painel de detalhes: no selecionado > pergunta selecionada > resumo da pergunta atual */
 function detalhe(P) {
   const el = P.el.querySelector('.det'); if (!P.S) { el.innerHTML = ''; return; }
   const listaNos = (ids, filtro) => [...ids].map(id => P.nos.get(id)).filter(n => n && filtro(n.d)).sort((a, b) => data(b.d.ult) - data(a.d.ult));
-  const linhaNo = n => `<div data-no="${esc(n.id)}" style="color:${(TIPO[n.d.k] || TIPO.ferramenta).c}">${esc(n.d.r)} <span style="color:#7D8590">· ${n.d.n}×${n.d.e ? ' · editado ' + n.d.e + '×' : ''}</span></div>`;
+  const linhaNo = n => `<div data-no="${esc(n.id)}" style="color:${(TIPO[n.d.k] || TIPO.ferramenta).c}">${esc(n.d.r)} <span style="color:#8A829E">· ${n.d.n}×${n.d.e ? ' · editado ' + n.d.e + '×' : ''}</span></div>`;
   let h = '';
   if (P.sel && P.nos.get(P.sel)) {
     const n = P.nos.get(P.sel), t = TIPO[n.d.k] || TIPO.ferramenta;
     const evs = P.evs.filter(e => e.no === n.id).slice(-30).reverse();
     const emTurnos = P.T.filter(x => x.nos.has(n.id)).map(x => '#' + x.n);
-    h = `<h3>NÓ SELECIONADO <button class="x">✕</button></h3><div class="big" style="color:${t.c}">${esc(n.d.r)}</div>
+    h = `<h3>NÓ SELECIONADO <button class="x" title="fechar (Esc)">✕</button></h3><div class="big" style="color:${t.c}">${esc(n.d.r)}</div>
       <div class="kv"><span>tipo</span><span>${t.n}${n.d.d ? ' · ' + esc(n.d.d) : ''}</span><span>usos</span><span>${n.d.n}×${n.d.e ? ' · editado ' + n.d.e + '×' : ''}</span>
       <span>primeiro</span><span>${n.d.ini.slice(11, 19)}</span><span>último</span><span>${n.d.ult.slice(11, 19)}</span>
       <span>sessões</span><span>${[...n.hubs].map(hb => esc((P.hubs.get(hb) || {s:{titulo:'?'}}).s.titulo)).join(' · ')}</span>
       <span>perguntas</span><span>${emTurnos.join(' ') || 'fora da janela lida'}</span></div>
-      <h3>LINHA DO TEMPO DESTE NÓ</h3><div class="lst">${evs.map(e => `<div>${e.t.slice(11)} <span style="color:${(EV[e.k]||EV.ferramenta)[2]}">${(EV[e.k]||EV.ferramenta)[1]}</span> ${esc(e.x)}</div>`).join('') || '<div style="color:#484F58">sem eventos na janela lida</div>'}</div>`;
+      <h3>LINHA DO TEMPO DESTE NÓ</h3><div class="lst">${evs.map(e => `<div>${e.t.slice(11)} <span style="color:${(EV[e.k]||EV.ferramenta)[2]}">${(EV[e.k]||EV.ferramenta)[1]}</span> ${esc(e.x)}</div>`).join('') || '<div style="color:#4E4763">sem eventos na janela lida</div>'}</div>`;
   } else {
     const t = P.turno != null ? P.T[P.turno] : P.T[P.T.length - 1];
     if (t) {
       const cont = Object.entries(t.cont).filter(([k]) => GRUPO[k]).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span style="color:${EV[k][2]}"><b>${v}</b> ${GRUPO[k]}</span>`).join('');
       const fontes = listaNos(t.nos, d => d.k === 'contexto' || d.k === 'memoria'), lidos = listaNos(t.nos, d => d.k === 'arquivo' || d.k === 'busca'),
             edit = listaNos(t.nos, d => d.e > 0), acoes = listaNos(t.nos, d => TIPO[d.k] && TIPO[d.k].a === 2);
-      h = `<h3>${P.turno != null ? 'PERGUNTA #' + t.n : 'PERGUNTA ATUAL (#' + t.n + ')'} <span>${P.turno != null ? '<button class="rp">▶ replay</button> <button class="x">✕</button>' : ''}</span></h3>
+      h = `<h3>${P.turno != null ? 'PERGUNTA #' + t.n : 'PERGUNTA ATUAL (#' + t.n + ')'} <span><button class="rp" title="replay passo a passo (R)">▶ replay</button>${P.turno != null ? ' <button class="x" title="fechar (Esc)">✕</button>' : ''}</span></h3>
         <div class="big">${esc(t.q.slice(0, 260))}</div>
         <div class="kv"><span>início</span><span>${new Date(t.ini).toLocaleTimeString('pt-BR')}</span><span>duração</span><span>${t.vivo ? 'em andamento' + (t.parcial ? ' · começou antes da janela lida' : '') : (t.parcial ? '≥ ' : '') + dur(t.dur)}</span><span>passos</span><span>${t.ev.length}</span>${t.msgs ? `<span>tokens gerados</span><span>${fmtTok(t.tok)} em ${t.msgs} mensagens da IA</span><span>contexto no fim</span><span>${fmtTok(t.ctxFim)}</span><span>cache</span><span>${Math.round(100*t.cache)}% do contexto veio do cache (mais barato e rápido)</span>` : ''}</div>
         <div class="cont">${cont}</div>
@@ -412,7 +552,7 @@ function detalhe(P) {
         ${lidos.length ? `<h3>LEU E BUSCOU</h3><div class="lst">${lidos.slice(0, 8).map(linhaNo).join('')}</div>` : ''}
         ${edit.length ? `<h3>ALTEROU</h3><div class="lst">${edit.slice(0, 8).map(linhaNo).join('')}</div>` : ''}
         ${acoes.length ? `<h3>FERRAMENTAS USADAS</h3><div class="lst">${acoes.slice(0, 8).map(linhaNo).join('')}</div>` : ''}
-        ${t.erros.length ? `<h3 style="color:#F85149">ERROS</h3><div class="lst">${t.erros.slice(-5).map(e => `<div style="color:#F85149">${e.t.slice(11)} ${esc(e.x)}</div>`).join('')}</div>` : ''}`;
+        ${t.erros.length ? `<h3 style="color:#FF2E4D">ERROS</h3><div class="lst">${t.erros.slice(-5).map(e => `<div style="color:#FF2E4D">${e.t.slice(11)} ${esc(e.x)}</div>`).join('')}</div>` : ''}`;
     }
     const alt = [...P.nos.values()].filter(n => n.d.e > 0).sort((a, b) => data(b.d.ult) - data(a.d.ult));
     if (P.turno == null && alt.length) h += `<h3>ARQUIVOS ALTERADOS NA SESSÃO</h3><div class="lst">${alt.slice(0, 10).map(linhaNo).join('')}</div>`;
@@ -421,12 +561,12 @@ function detalhe(P) {
 }
 function cliqueDet(P, ev) {
   const a = ev.target.closest('[data-no], .x, .rp'); if (!a) return;
-  if (a.classList.contains('x')) { if (P.sel) P.sel = null; else { P.turno = null; P.replay = null; } turnos(P); feed(P); detalhe(P); }
-  else if (a.classList.contains('rp')) { const t = P.T[P.turno]; if (t) P.replay = { t, i:0, prox:performance.now(), vistos:new Set() }; }
+  if (a.classList.contains('x')) { if (P.sel) P.sel = null; else { P.turno = null; P.replay = null; } atualizaUI(P); }
+  else if (a.classList.contains('rp')) { if (P.turno == null) { P.turno = P.T.length - 1; atualizaUI(P); } const t = P.T[P.turno]; if (t) P.replay = { t, i:0, prox:performance.now(), vistos:new Set() }; }
   else seleciona(P, a.dataset.no);
 }
 
-/* ---------- simulacao e desenho ---------- */
+/* ---------- mapa em atomo: nucleo = sessao; 3 orbitas inclinadas 60 graus, nos distribuidos por igual e girando ---------- */
 function forma(c, f, x, y, r) {
   c.beginPath();
   if (f === 'hex') for (let i = 0; i < 6; i++) { const a = Math.PI/3*i + Math.PI/6; c[i ? 'lineTo' : 'moveTo'](x + r*Math.cos(a), y + r*Math.sin(a)); }
@@ -437,29 +577,52 @@ function forma(c, f, x, y, r) {
   c.closePath();
 }
 const visivel = n => !OFF.has(n.d.k);
-function passo(P, w, h, R) {
+const ACHAT = 0.42;   // achatamento das orbitas (elipse vista de lado)
+function ptOrbita(cx, cy, r, incl, sx, fi) {   // gira a elipse e depois estica na horizontal: cabe na altura e usa a tela larga
+  const ex = r*Math.cos(fi), ey = r*ACHAT*Math.sin(fi), ci = Math.cos(incl), si = Math.sin(incl);
+  return [cx + (ex*ci - ey*si)*sx, cy + (ex*si + ey*ci), Math.sin(fi)];
+}
+function layout(P, w, h, R, dt) {
+  if (GIRA && !P.hover && !P.drag) P.rt += dt;
   const hubs = [...P.hubs.values()].sort((a, b) => a.i - b.i);
+  const mg = Math.min(110, w*.09), cantos = [[w - mg, mg*.8], [mg, mg*.8], [mg, h - mg*.8], [w - mg, h - mg*.8]];
+  if (hubs.length > 1) P.sx = Math.max(1, Math.min(P.sx, (w/2 - mg*2 - 20)/(R*ANEL[2])));
   hubs.forEach((hb, i) => {
-    const ang = [0, -0.6, 3.75, 2.55, 0.6][i] ?? i, dist = Math.min(w/2 - 70, R*1.05);
-    const tx = i === 0 ? w/2 : w/2 + Math.cos(ang)*dist, ty = i === 0 ? h/2 : h/2 + Math.sin(ang)*Math.min(dist, h/2 - 40);
+    const [tx, ty] = i === 0 ? [w/2, h/2] : cantos[(i - 1) % 4];
     hb.x = hb.x ? hb.x + (tx - hb.x)*.08 : tx; hb.y = hb.y ? hb.y + (ty - hb.y)*.08 : ty;
   });
-  const nos = [...P.nos.values()].filter(visivel);
-  for (const n of nos) {
-    const hb = P.hubs.get(n.dono) || hubs[0]; if (!hb) continue;
-    if (n.x === null) { const a = Math.random()*Math.PI*2; n.x = hb.x + Math.cos(a)*8; n.y = hb.y + Math.sin(a)*8; }
-    if (n.fixo) continue;
-    const t = TIPO[n.d.k] || TIPO.ferramenta, alvo = hb.i === 0 ? R*ANEL[t.a] : R*(.16 + .12*t.a);
-    const sx = hb.i === 0 ? P.sx : 1, dx = (n.x - hb.x)/sx, dy = n.y - hb.y, d = Math.hypot(dx, dy) || 1, f = (alvo - d)*.035;
-    n.vx += dx/d*f*sx; n.vy += dy/d*f;
+  const hub0 = hubs[0]; if (!hub0) return [];
+  // agrupa: orbitas do nucleo principal (por tipo) e uma orbita circular por nucleo secundario
+  const grupos = new Map();
+  for (const n of P.nos.values()) {
+    if (!visivel(n)) continue;
+    const hb = P.hubs.get(n.dono) || hub0, t = TIPO[n.d.k] || TIPO.ferramenta, chave = hb.i === 0 ? 'a' + t.a : hb.id;
+    if (!grupos.has(chave)) grupos.set(chave, { hb, a:hb.i === 0 ? t.a : -1, nos:[] });
+    grupos.get(chave).nos.push(n);
   }
-  for (let i = 0; i < nos.length; i++) for (let j = i + 1; j < nos.length; j++) {
-    const a = nos[i], b = nos[j]; if (a.x === null || b.x === null) continue;
-    let dx = a.x - b.x, dy = a.y - b.y, d2 = dx*dx + dy*dy; if (d2 < 1) { dx = Math.random() - .5; dy = Math.random() - .5; d2 = 1; }
-    if (d2 > 14000) continue;
-    const f = 190/d2, d = Math.sqrt(d2); a.vx += dx/d*f; a.vy += dy/d*f; b.vx -= dx/d*f; b.vy -= dy/d*f;
+  const orbitas = [];
+  for (const g of grupos.values()) {
+    g.nos.sort((a, b) => data(a.d.ini) - data(b.d.ini) || (a.id < b.id ? -1 : 1));   // ordem estavel: no novo entra no fim
+    if (g.a < 0) {   // nucleo secundario: orbita pequena
+      const rr = Math.min(R*.2, 62, w*.06), N = g.nos.length;
+      g.nos.forEach((n, i) => { const fi = 2*Math.PI*i/N + P.rt*.00012; n.tx = g.hb.x + rr*Math.cos(fi); n.ty = g.hb.y + rr*.8*Math.sin(fi); n.z = Math.sin(fi); });
+      orbitas.push({ hb:g.hb, r:rr, circ:true });
+      continue;
+    }
+    const base = R*ANEL[g.a], perim = Math.PI*(base*P.sx + base*ACHAT), cap = Math.max(6, Math.floor(perim/44)), sub = Math.ceil(g.nos.length/cap);
+    for (let j = 0; j < sub; j++) {
+      const parte = g.nos.slice(j*cap, (j + 1)*cap), r = base*(1 + .13*j), sent = (g.a % 2 ? -1 : 1), off = j*.5;
+      parte.forEach((n, i) => { const fi = 2*Math.PI*i/parte.length + off + sent*P.rt*.00007; const p = ptOrbita(hub0.x, hub0.y, r, INCL[g.a], P.sx, fi); n.tx = p[0]; n.ty = p[1]; n.z = p[2]; });
+      orbitas.push({ hb:hub0, r, incl:INCL[g.a], a:g.a, j });
+    }
   }
-  for (const n of nos) { if (n.fixo) continue; n.vx *= .82; n.vy *= .82; n.x += n.vx; n.y += n.vy; n.x = Math.max(12, Math.min(w - 12, n.x)); n.y = Math.max(12, Math.min(h - 12, n.y)); }
+  for (const n of P.nos.values()) {
+    if (n.tx == null) continue;
+    if (P.drag && P.drag.no === n) continue;   // arrastando: segue o mouse; ao soltar volta para a orbita
+    if (n.x === null) { n.x = hub0.x; n.y = hub0.y; }
+    n.x += (n.tx - n.x)*.12; n.y += (n.ty - n.y)*.12;
+  }
+  return orbitas;
 }
 
 // o que fica aceso: replay > pergunta selecionada > sessao em foco
@@ -472,12 +635,13 @@ function filtroAtivo(P) {
 
 function desenha(P, tms) {
   const cv = P.cv, dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  const dt = P.tAnt ? Math.min(100, tms - P.tAnt) : 16; P.tAnt = tms;
   if (!w || !h || !P.S) return;
   if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)) { cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
   const c = P.cx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
   c.setTransform(dpr*P.vw.s, 0, 0, dpr*P.vw.s, dpr*P.vw.x, dpr*P.vw.y);
-  const R = Math.min(w, h)/2 - 18, cor = P.m.cor, T = agora(); P.sx = Math.max(1, Math.min(1.75, (w - 40)/(h - 20)));
-  passo(P, w, h, R);
+  const R = Math.min(w, h)/2 - 22, cor = P.m.cor, T = agora(); P.sx = Math.max(1, Math.min(1.9, (w - 60)/(h - 20)));
+  const orbitas = layout(P, w, h, R, dt);
   const hub0 = [...P.hubs.values()].find(x => x.i === 0); if (!hub0) return;
   const ativo = T - hub0.ult < 90e3;
 
@@ -490,18 +654,29 @@ function desenha(P, tms) {
   const filtro = filtroAtivo(P);
   const alfa = id => (filtro && !filtro.has(id)) ? .07 : (P.sel && P.sel !== id ? .4 : 1);
 
-  ANEL.forEach((a, i) => {
-    c.strokeStyle = hexA(cor, .09); c.lineWidth = 1; c.setLineDash([2, 6]);
-    c.beginPath(); c.ellipse(hub0.x, hub0.y, R*a*P.sx, R*a, 0, 0, Math.PI*2); c.stroke(); c.setLineDash([]);
-    const ang = tms/9000*(i % 2 ? -1 : 1) + i;
-    c.strokeStyle = hexA(cor, .28); c.lineWidth = 2; c.beginPath(); c.ellipse(hub0.x, hub0.y, R*a*P.sx, R*a, 0, ang, ang + .35); c.stroke();
-    c.fillStyle = hexA(cor, .35); c.font = '9px Cascadia Mono, Consolas'; c.textAlign = 'left'; c.fillText(NOME_ANEL[i], hub0.x + 6, hub0.y - R*a - 4);
-  });
+  // orbitas
+  const corOrb = ['#B48CFF', '#F5F3FF', '#FF4D6D'];
+  for (const o of orbitas) {
+    c.save(); c.translate(o.hb.x, o.hb.y);
+    if (o.circ) { c.strokeStyle = hexA(cor, .18); c.lineWidth = 1; c.setLineDash([2, 5]); c.beginPath(); c.ellipse(0, 0, o.r, o.r*.8, 0, 0, Math.PI*2); c.stroke(); c.restore(); continue; }
+    c.scale(P.sx, 1); c.rotate(o.incl);
+    const k = corOrb[o.a];
+    c.strokeStyle = hexA(k, o.j ? .10 : .20); c.lineWidth = 1.2; c.setLineDash(o.j ? [2, 6] : []);
+    c.beginPath(); c.ellipse(0, 0, o.r, o.r*ACHAT, 0, 0, Math.PI*2); c.stroke(); c.setLineDash([]);
+    if (!o.j) {   // "eletron" correndo na orbita
+      const fi = tms/2600*(o.a % 2 ? -1 : 1) + o.a*2;
+      c.fillStyle = hexA(k, .9); c.beginPath(); c.arc(o.r*Math.cos(fi), o.r*ACHAT*Math.sin(fi), 2.2, 0, Math.PI*2); c.fill();
+    }
+    c.restore();
+    if (!o.j) { const p = ptOrbita(o.hb.x, o.hb.y, o.r, o.incl, P.sx, Math.PI*.02); c.fillStyle = hexA(k, .45); c.font = '9px Cascadia Mono, Consolas'; c.textAlign = 'left'; c.fillText(NOME_ANEL[o.a], p[0] + 8, p[1] - 6); }
+  }
 
+  // ligacoes nucleo -> no (fortes quando recentes ou em destaque)
   for (const e of P.arestas) {
     const n = P.nos.get(e.n), hb = P.hubs.get(e.h); if (!n || !hb || n.x === null || !visivel(n)) continue;
-    const rec = Math.exp(-(T - e.t)/(8*60e3)), t = TIPO[e.k] || TIPO.ferramenta, real = P.realce === e.n || P.hover === n || P.sel === e.n, al = alfa(e.n);
-    c.strokeStyle = hexA(t.c, (real ? .9 : .05 + .45*rec)*al); c.lineWidth = real ? 2 : 1 + rec;
+    const rec = Math.exp(-(T - e.t)/(6*60e3)), t = TIPO[e.k] || TIPO.ferramenta, real = P.realce === e.n || P.hover === n || P.sel === e.n, al = alfa(e.n);
+    const base = filtro && filtro.has(e.n) ? .35 : .025;
+    c.strokeStyle = hexA(t.c, (real ? .9 : base + .45*rec)*al); c.lineWidth = real ? 2 : .8 + rec;
     c.beginPath(); c.moveTo(hb.x, hb.y); c.lineTo(n.x, n.y); c.stroke();
     if (T - e.t < 45e3 && al > .5) {
       const dir = dirDe(e.k);
@@ -517,40 +692,46 @@ function desenha(P, tms) {
     if (n && n.x !== null && dirDe(n.d.k) !== 0) { const q = dirDe(n.d.k) > 0 ? 1 - p : p; c.fillStyle = hexA(k, 1 - p*.6); c.beginPath(); c.arc(hb.x + (x - hb.x)*q, hb.y + (y - hb.y)*q, 3.5, 0, Math.PI*2); c.fill(); }
   }
 
-  let perto = null, dmin = 14/P.vw.s;
-  for (const n of P.nos.values()) {
-    if (n.x === null || !visivel(n)) continue;
-    const t = TIPO[n.d.k] || TIPO.ferramenta, r = 3 + 2.1*Math.log2(1 + n.d.n), al = alfa(n.id);
-    let rec = Math.exp(-(T - data(n.d.ult))/(8*60e3)); if (t.a === 0) rec = Math.max(rec, .5);
+  // nucleos atras, nos na ordem de profundidade (os de tras primeiro: efeito 3D)
+  const desenhaHub = hb => {
+    const prin = hb.i === 0, rr = prin ? 22 : 12, vel = (T - hb.ult < 90e3) ? 1400 : 6000, foco = P.foco === hb.id;
+    c.globalAlpha = P.foco && !foco ? .3 : 1;
+    const g = c.createRadialGradient(hb.x, hb.y, 0, hb.x, hb.y, rr*2); g.addColorStop(0, '#FFFFFF'); g.addColorStop(.22, hexA(cor, .95)); g.addColorStop(.6, hexA('#FF4D6D', .25)); g.addColorStop(1, hexA(cor, 0));
+    c.fillStyle = g; c.beginPath(); c.arc(hb.x, hb.y, rr*2, 0, Math.PI*2); c.fill();
+    for (let k = 0; k < 3; k++) { const a = tms/vel*(k % 2 ? -1 : 1) + k*2; c.strokeStyle = hexA(['#B48CFF', '#FF4D6D', '#F5F3FF'][k], .8); c.lineWidth = prin ? 2 : 1.3; c.beginPath(); c.arc(hb.x, hb.y, rr + 5 + k*5, a, a + 1.5); c.stroke(); }
+    c.fillStyle = prin ? '#F5F3FF' : 'rgba(214,208,230,.8)'; c.font = (prin ? 'bold 12px' : '10px') + ' Cascadia Mono, Consolas'; c.textAlign = 'center';
+    c.fillText(hb.s.titulo.length > 42 ? hb.s.titulo.slice(0, 41) + '…' : hb.s.titulo, hb.x, hb.y + rr + 30);
+    if (prin && ativo) { c.fillStyle = hexA(cor, .95); c.font = '10px Cascadia Mono, Consolas'; c.fillText('◉ trabalhando', hb.x, hb.y + rr + 44); }
+    c.globalAlpha = 1;
+  };
+  let perto = null, dmin = 16/P.vw.s;
+  const lista = [...P.nos.values()].filter(n => n.x !== null && visivel(n)).sort((a, b) => a.z - b.z);
+  const atras = lista.filter(n => n.z < 0), frente = lista.filter(n => n.z >= 0);
+  const desenhaNo = n => {
+    const t = TIPO[n.d.k] || TIPO.ferramenta, prof = .78 + .22*(n.z + 1)/2, r = (3.5 + 2.2*Math.log2(1 + n.d.n))*prof, al = alfa(n.id)*(.55 + .45*(n.z + 1)/2);
+    let rec = Math.exp(-(T - data(n.d.ult))/(6*60e3)); if (t.a === 0) rec = Math.max(rec, .5);
     const real = P.realce === n.id || P.hover === n || P.sel === n.id;
-    c.globalAlpha = al;
-    c.shadowColor = t.c; c.shadowBlur = 3 + 14*rec + (real ? 12 : 0);
-    c.fillStyle = hexA(t.c, .35 + .65*Math.max(rec, real ? 1 : 0)); forma(c, t.f, n.x, n.y, r); c.fill(); c.shadowBlur = 0;
-    if (n.d.e) { c.strokeStyle = hexA('#F0883E', .5 + .5*rec); c.lineWidth = 1.5; c.beginPath(); c.arc(n.x, n.y, r + 4, 0, Math.PI*2); c.stroke(); }
-    if (n.hubs.size > 1) { c.strokeStyle = 'rgba(230,237,243,.55)'; c.setLineDash([1, 3]); c.beginPath(); c.arc(n.x, n.y, r + 7, 0, Math.PI*2); c.stroke(); c.setLineDash([]); }
-    if (P.sel === n.id) { c.strokeStyle = '#F0F6FC'; c.lineWidth = 1.5; c.beginPath(); c.arc(n.x, n.y, r + 10 + Math.sin(tms/200)*2, 0, Math.PI*2); c.stroke(); }
-    if (rec > .2 || real || n.d.n >= 6 || (filtro && filtro.has(n.id))) {
-      c.fillStyle = hexA('#E6EDF3', real ? 1 : .3 + .65*rec); c.font = (real ? 'bold ' : '') + '11px Cascadia Mono, Consolas'; c.textAlign = 'left';
+    c.globalAlpha = real ? 1 : al;
+    c.shadowColor = t.c; c.shadowBlur = 4 + 16*rec + (real ? 14 : 0);
+    c.fillStyle = hexA(t.c, .4 + .6*Math.max(rec, real ? 1 : 0)); forma(c, t.f, n.x, n.y, real ? r*1.25 : r); c.fill(); c.shadowBlur = 0;
+    if (n.d.e) { c.strokeStyle = hexA('#FF4D6D', .55 + .45*rec); c.lineWidth = 1.6; c.beginPath(); c.arc(n.x, n.y, r + 4, 0, Math.PI*2); c.stroke(); }
+    if (n.hubs.size > 1) { c.strokeStyle = 'rgba(245,243,255,.55)'; c.setLineDash([1, 3]); c.beginPath(); c.arc(n.x, n.y, r + 7, 0, Math.PI*2); c.stroke(); c.setLineDash([]); }
+    if (P.sel === n.id) { c.strokeStyle = '#F5F3FF'; c.lineWidth = 1.5; c.beginPath(); c.arc(n.x, n.y, r + 10 + Math.sin(tms/200)*2, 0, Math.PI*2); c.stroke(); }
+    if (real || (n.z > -.35 && (rec > .25 || n.d.n >= 6 || (filtro && filtro.has(n.id))))) {
+      c.fillStyle = hexA('#F5F3FF', real ? 1 : .3 + .6*rec); c.font = (real ? 'bold ' : '') + '11px Cascadia Mono, Consolas'; c.textAlign = 'left';
       c.fillText(n.d.r, n.x + r + 5, n.y + 4);
     }
     c.globalAlpha = 1;
     if (P.mx != null) { const d = Math.hypot(P.mx - n.x, P.my - n.y); if (d < dmin) { dmin = d; perto = n; } }
-  }
-
+  };
+  atras.forEach(desenhaNo);
   for (const hb of P.hubs.values()) {
-    const prin = hb.i === 0, rr = prin ? 24 : 12, vel = (T - hb.ult < 90e3) ? 1400 : 6000, foco = P.foco === hb.id;
-    c.globalAlpha = P.foco && !foco ? .3 : 1;
-    const g = c.createRadialGradient(hb.x, hb.y, 0, hb.x, hb.y, rr*1.8); g.addColorStop(0, '#FFFFFF'); g.addColorStop(.25, hexA(cor, .9)); g.addColorStop(1, hexA(cor, 0));
-    c.fillStyle = g; c.beginPath(); c.arc(hb.x, hb.y, rr*1.8, 0, Math.PI*2); c.fill();
-    for (let k = 0; k < 3; k++) { const a = tms/vel*(k % 2 ? -1 : 1) + k*2; c.strokeStyle = hexA(cor, .8); c.lineWidth = prin ? 2.3 : 1.4; c.beginPath(); c.arc(hb.x, hb.y, rr + 6 + k*6, a, a + 1.6); c.stroke(); }
-    c.fillStyle = prin ? '#F0F6FC' : 'rgba(201,209,217,.8)'; c.font = (prin ? 'bold 12px' : '10px') + ' Cascadia Mono, Consolas'; c.textAlign = 'center';
-    c.fillText(hb.s.titulo.length > 42 ? hb.s.titulo.slice(0, 41) + '…' : hb.s.titulo, hb.x, hb.y + rr + 32);
-    if (prin && ativo) { c.fillStyle = hexA(cor, .9); c.font = '10px Cascadia Mono, Consolas'; c.fillText('◉ trabalhando', hb.x, hb.y + rr + 46); }
-    c.globalAlpha = 1;
-    if (P.mx != null) { const d = Math.hypot(P.mx - hb.x, P.my - hb.y); if (d < rr + 10 && d < dmin) { dmin = d; perto = hb; } }
+    desenhaHub(hb);
+    if (P.mx != null) { const d = Math.hypot(P.mx - hb.x, P.my - hb.y); if (d < (hb.i ? 16 : 28) && d < dmin) { dmin = d; perto = hb; } }
   }
+  frente.forEach(desenhaNo);
 
-  P.hover = perto;
+  P.hover = perto; P.cv.classList.toggle('mao', !!perto && !P.drag);
   const dica = $('#dica');
   if (perto && P.cliX != null && !P.drag) {
     dica.style.display = 'block'; dica.style.left = Math.min(innerWidth - 380, P.cliX + 16) + 'px'; dica.style.top = (P.cliY + 14) + 'px';
@@ -572,19 +753,21 @@ function voz(P) {
   const html = `<b style="color:${d[2]}">${P.replay ? 'REPLAY' : d[1]}</b>${txt}`; if (el.innerHTML !== html) el.innerHTML = html;
 }
 
-/* ---------- carga dos dados (o motor regrava dados.js a cada ~1,5 s) ---------- */
+/* ---------- carga dos dados (o motor regrava dados.js quando algo muda) ---------- */
 let DADOS = null, ULT_CH = '', ULT_R = 0; const DEMO = /[?&]demo\b/.test(location.search);
 function carrega() {
   const s = document.createElement('script'); s.src = (DEMO ? 'demo.js' : 'dados.js') + '?' + Date.now();
-  s.onload = () => { s.remove(); const M = window.MOTOR; if (!M) return; const ch = M.gerado + JSON.stringify(M.maquinas).length; if (ch !== ULT_CH || agora() - ULT_R > 1000) { ULT_CH = ch; ULT_R = agora(); DADOS = M; render(); } };
-  s.onerror = () => { s.remove(); aviso('sem dados.js: abra pelo Motor Duplo (tecla C) ou pelo atalho Cérebro'); };
+  s.onload = () => { s.remove(); const M = window.MOTOR; if (!M) return; const ch = M.gerado + JSON.stringify(M.maquinas).length; if (ch !== ULT_CH || agora() - ULT_R > 1000) { ULT_CH = ch; ULT_R = agora(); DADOS = M; if (!PAUSA) render(); } };
+  s.onerror = () => { s.remove(); aviso('sem dados.js: abra pelo Motor Duplo (tecla C) ou pelo atalho Cérebro · ou veja a demonstração em cerebro.html?demo'); };
   document.head.appendChild(s);
 }
 function aviso(t) { const a = $('#aviso'); a.style.display = t ? 'block' : 'none'; a.textContent = t || ''; }
 function render() {
   const D = DADOS; if (!D) return;
   const idade = agora() - data(D.gerado);
-  if (D.demo) { aviso('DEMONSTRAÇÃO · dados simulados, nenhuma sessão real'); } else aviso(idade > 25e3 ? `dados parados há ${ha(idade)}: o motor que alimenta esta página foi fechado? (mostrando o último estado conhecido)` : '');
+  if (D.demo) aviso('DEMONSTRAÇÃO · dados simulados, nenhuma sessão real');
+  else aviso(idade > 25e3 ? `dados parados há ${ha(idade)}: o motor que alimenta esta página foi fechado? (mostrando o último estado conhecido)` : '');
+  D.maquinas.forEach((m, i) => m.cor = PAL[i % PAL.length]);
   $('#frota').innerHTML = D.maquinas.map(m => `<span class="chip${m.online ? ' on' : ''}" style="--c:${m.cor}" title="${m.online ? 'online' : 'offline' + (typeof m.visto === 'string' && m.visto ? ' · último sinal ' + m.visto.replace('T', ' ') : '')}"><i></i>${esc(m.rotulo)}${m.online ? '' : ' · off'}</span>`).join('');
   const mostrar = D.maquinas.filter(m => m.online || (m.cerebro && (m.cerebro.sessoes||[]).some(s => s.nos)));
   const lista = mostrar.length ? mostrar : D.maquinas.slice(0, 1);
@@ -598,6 +781,7 @@ function quadro(tms) {
   desenhaFundo();
   $('#hora').textContent = new Date().toLocaleTimeString('pt-BR');
   for (const P of PAINEIS.values()) { P.el.classList.toggle('largo', P.el.clientWidth > 1100); desenha(P, tms); voz(P); }
+  trilha();
   requestAnimationFrame(quadro);
 }
 carrega(); setInterval(carrega, 500); requestAnimationFrame(quadro);

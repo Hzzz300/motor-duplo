@@ -25,7 +25,16 @@ Criado por **Patryck Hartz**: técnico de suporte de TI, estudante de Análise e
 - Funciona em **Windows PowerShell 5.1 e PowerShell 7**. Usa cores de 24 bits no Windows Terminal e tem modo simples para terminais antigos.
 
 **Cérebro (`cerebro.html`)**
-- **Grafo ao vivo** com a sessão no centro. Os anéis mostram, de dentro para fora: as fontes (contexto e memória), os arquivos e buscas, e as ações (comandos, web, agentes, conectores).
+- **Mapa em forma de átomo.** O núcleo é a sessão. Três órbitas inclinadas a 60° mostram, de dentro para fora: as fontes (contexto e memória), os arquivos e buscas, e as ações (comandos, web, agentes, conectores).
+  - Os nós ficam espaçados por igual e giram devagar, com profundidade 3D.
+  - O giro para quando o mouse passa por cima, para facilitar o clique.
+  - Sessões paralelas viram núcleos menores nos cantos.
+- **Menu com navegação clara:**
+  - **⌂ Início** volta tudo ao estado inicial.
+  - **← Voltar** desfaz um passo.
+  - A trilha **"Você está em"** mostra onde você está, por exemplo Visão geral › Pergunta #3 › Nó.
+  - Tem também pausar dados, ligar/desligar órbitas, replay, centralizar, tela cheia e ajuda com atalhos.
+- **Paleta:** roxo para fontes, branco para arquivos e leitura, vermelho para ações e alterações.
 - **Linha do tempo por pergunta**, com duração, passos, tokens gerados, contexto no fim e quanto veio do cache.
 - **Replay passo a passo** de qualquer pergunta.
 - **Detalhes de cada nó:** usos, edições, em quais perguntas apareceu e a linha do tempo dele.
@@ -77,6 +86,7 @@ flowchart LR
    powershell -ExecutionPolicy Bypass -File .\motor.ps1
    ```
    Teclas: `c` abre o Cérebro, `b` força um batimento, `r` redesenha, `q` sai.
+   No Cérebro: `H` início, `Esc` voltar, `Espaço` pausar, `G` órbitas, `R` replay, `F` tela cheia, `/` buscar, `?` ajuda.
 3. Só o Cérebro, sem painel:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\motor.ps1 -Cerebro

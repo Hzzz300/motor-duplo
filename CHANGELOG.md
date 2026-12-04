@@ -3,6 +3,20 @@
 Todas as mudanças relevantes deste projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [6.0.0] - 2026-12-03
+### Adicionado
+- Menu de navegação:
+  - **Início** (tecla `H`) e **Voltar** (`Esc` ou `Backspace`);
+  - trilha "Você está em" com níveis clicáveis;
+  - pausar dados, ligar/desligar órbitas, replay da pergunta atual, centralizar e tela cheia;
+  - painel de ajuda com atalhos e legenda das cores.
+- Atalho `/` para buscar nos eventos.
+### Alterado
+- O mapa passou a ser um átomo. Três órbitas inclinadas a 60° com nós distribuídos por igual, giro lento, profundidade 3D e pausa do giro sob o mouse. Os núcleos secundários vão para os cantos.
+- Paleta roxo/branco/vermelho em toda a página.
+### Corrigido
+- O alerta de contexto só aparece entre 85% e 100% do maior ponto em que já compactou. Acima disso, aquele ponto não era o limite e o alerta seria enganoso.
+
 ## [5.0.0] - 2026-12-03
 ### Alterado
 - O coletor do Cérebro passou a ser orientado a mudança. A cada 0,3 s compara só tamanho e data dos arquivos, e relê e regrava apenas quando há novidade.
@@ -53,6 +67,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Painel NOC no terminal com várias máquinas: CPU, RAM, discos e status online/offline.
 - Batimento de cada máquina gravado no Google Drive.
 
+[6.0.0]: https://github.com/OWNER/motor-duplo/releases/tag/v6.0.0
 [5.0.0]: https://github.com/OWNER/motor-duplo/releases/tag/v5.0.0
 [4.0.0]: https://github.com/OWNER/motor-duplo/releases/tag/v4.0.0
 [3.0.0]: https://github.com/OWNER/motor-duplo/releases/tag/v3.0.0
