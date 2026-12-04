@@ -195,15 +195,15 @@
   <main id="grade"></main>
   <footer>
     <div class="lg" id="legenda"></div>
-    <div class="nota">clique num nó, numa pergunta ou num evento · roda = zoom · arrastar = mover · H = início</div>
+    <div class="nota">arrastar = girar em 3D · Shift+arrastar = mover · roda = zoom · clique num nó ou pergunta · H = início</div>
   </footer>
 </div>
 <div id="dica"></div>
 <div id="ajuda" role="dialog" aria-label="ajuda">
   <div class="cx">
     <h2><span>COMO USAR</span><button id="b-fecha">✕ FECHAR</button></h2>
-    <h4>O MAPA (ÁTOMO)</h4>
-    <div style="font-size:12px">O núcleo é a sessão da IA. Cada órbita guarda um tipo de coisa. A de dentro tem as <b>fontes</b> (contexto e memória que ela consultou), a do meio os <b>arquivos e buscas</b>, a de fora as <b>ações</b> (comandos, web, agentes, conectores). O tamanho da bolinha é quantas vezes foi usada. O brilho mostra o quanto foi recente. Anel vermelho quer dizer que o arquivo foi alterado. Os pontos que correm na linha mostram a direção: entrando (ela leu) ou saindo (ela agiu). Os núcleos menores são outras sessões rodando ao mesmo tempo.</div>
+    <h4>O MAPA (ÁTOMO EM 3D)</h4>
+    <div style="font-size:12px">O núcleo é a sessão da IA. Cada órbita guarda um tipo de coisa. A de dentro tem as <b>fontes</b> (contexto e memória que ela consultou), a do meio os <b>arquivos e buscas</b>, a de fora as <b>ações</b> (comandos, web, agentes, conectores). O tamanho da bolinha é quantas vezes foi usada. O brilho mostra o quanto foi recente. Anel vermelho quer dizer que o arquivo foi alterado. Os pontos que correm na linha mostram a direção: entrando (ela leu) ou saindo (ela agiu). Os núcleos menores são outras sessões rodando ao mesmo tempo. Arraste para girar o átomo em qualquer ângulo. Ao soltar, ele continua girando por inércia. O indicador X/Y/Z no canto mostra a orientação.</div>
     <h4>ATALHOS</h4>
     <div class="g">
       <kbd>H</kbd><span>início: volta tudo ao normal</span>
@@ -211,7 +211,7 @@
       <kbd>Espaço</kbd><span>pausar ou retomar os dados ao vivo</span>
       <kbd>G</kbd><span>liga ou desliga o giro das órbitas</span>
       <kbd>R</kbd><span>replay da pergunta atual</span>
-      <kbd>C</kbd><span>centralizar o mapa</span>
+      <kbd>C</kbd><span>centralizar o mapa e o ângulo da câmera</span>
       <kbd>F</kbd><span>tela cheia</span>
       <kbd>/</kbd><span>buscar nos eventos</span>
       <kbd>?</kbd><span>esta ajuda</span>
@@ -221,7 +221,10 @@
       <kbd>clique no nó</kbd><span>detalhes e linha do tempo dele</span>
       <kbd>clique no núcleo</kbd><span>foca só naquela sessão</span>
       <kbd>clique na pergunta</kbd><span>mostra só o que aconteceu nela (e libera o replay)</span>
-      <kbd>roda</kbd><span>zoom; arrastar o fundo move o mapa; arrastar um nó estica a ligação</span>
+      <kbd>arrastar</kbd><span>gira o átomo em 3D (com inércia)</span>
+      <kbd>Shift + arrastar</kbd><span>move o mapa (também com o botão direito)</span>
+      <kbd>roda / + −</kbd><span>zoom</span>
+      <kbd>setas</kbd><span>giram o átomo pelo teclado</span>
       <kbd>legenda</kbd><span>clique num tipo para esconder ou mostrar</span>
     </div>
     <h4>CORES</h4>
@@ -305,18 +308,21 @@ function criaPainel(m) {
     <div class="lado"><div class="det"></div><input class="busca" placeholder="filtrar eventos (arquivo, comando, erro…)   tecla /" spellcheck="false"><div class="feed"></div></div>`;
   $('#grade').appendChild(el);
   const P = { el, m, nos:new Map(), hubs:new Map(), arestas:[], ondas:[], vistos:new Set(), primeiro:true, hover:null, rt:0, tAnt:0,
-              vozTxt:'', vozAlvo:'', vozK:'', vw:{s:1, x:0, y:0}, sel:null, turno:null, foco:null, replay:null, q:'', T:[], evs:[] };
+              vozTxt:'', vozAlvo:'', vozK:'', vw:{s:1, x:0, y:0}, cam:{ yaw:CAM0.yaw, pitch:CAM0.pitch, vy:0, vp:0 }, sel:null, turno:null, foco:null, replay:null, q:'', T:[], evs:[] };
   P.cv = el.querySelector('.grafo'); P.cx = P.cv.getContext('2d');
   const mundo = e => { const r = P.cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; return { sx, sy, x:(sx - P.vw.x)/P.vw.s, y:(sy - P.vw.y)/P.vw.s }; };
   P.cv.addEventListener('pointermove', e => {
     const p = mundo(e); P.mx = p.x; P.my = p.y; P.cliX = e.clientX; P.cliY = e.clientY;
     if (P.drag) {
-      if (P.drag.no) { P.drag.no.x = p.x; P.drag.no.y = p.y; }
-      else { P.vw.x = P.drag.vx + (p.sx - P.drag.sx); P.vw.y = P.drag.vy + (p.sy - P.drag.sy); }
+      const dx = p.sx - P.drag.lx, dy = p.sy - P.drag.ly; P.drag.lx = p.sx; P.drag.ly = p.sy;
       if (Math.abs(p.sx - P.drag.sx) + Math.abs(p.sy - P.drag.sy) > 3) P.drag.moveu = true;
+      if (!P.drag.moveu) return;
+      if (P.drag.modo === 'mover') { P.vw.x += dx; P.vw.y += dy; }
+      else { P.cam.vy = dx*.0065; P.cam.vp = dy*.0065; P.cam.yaw += P.cam.vy; P.cam.pitch = limPitch(P.cam.pitch + P.cam.vp); }
     }
   });
-  P.cv.addEventListener('pointerdown', e => { const p = mundo(e); P.mx = p.x; P.my = p.y; P.cliX = e.clientX; P.cliY = e.clientY; P.hover = maisPerto(P, p.x, p.y, e.pointerType === 'touch' ? 30 : 16); P.drag = { no:P.hover && P.hover.d ? P.hover : null, sx:p.sx, sy:p.sy, vx:P.vw.x, vy:P.vw.y, moveu:false }; P.cv.classList.add('arrasta'); });
+  P.cv.addEventListener('pointerdown', e => { const p = mundo(e); P.mx = p.x; P.my = p.y; P.cliX = e.clientX; P.cliY = e.clientY; P.hover = maisPerto(P, p.x, p.y, e.pointerType === 'touch' ? 30 : 16); P.drag = { no:P.hover && P.hover.d ? P.hover : null, sx:p.sx, sy:p.sy, lx:p.sx, ly:p.sy, modo:(e.button === 2 || e.shiftKey || e.ctrlKey) ? 'mover' : 'girar', moveu:false }; P.cam.vy = P.cam.vp = 0; try { P.cv.setPointerCapture(e.pointerId); } catch {} P.cv.classList.add('arrasta'); });
+  P.cv.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('pointerup', () => {
     if (!P.drag) return;
     const d = P.drag; P.drag = null; P.cv.classList.remove('arrasta');
@@ -330,7 +336,7 @@ function criaPainel(m) {
   P.cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') setTimeout(() => { P.mx = null; P.hover = null; esconderDica(P); }, 0); });   // toque: sem 'passar por cima' depois do toque
   el.querySelector('.zoom').addEventListener('click', ev => { const b = ev.target.closest('.zm'); if (!b) return; const w = P.cv.clientWidth/2, h = P.cv.clientHeight/2, x = (w - P.vw.x)/P.vw.s, y = (h - P.vw.y)/P.vw.s, s = Math.max(.4, Math.min(4, P.vw.s*(+b.dataset.z))); P.vw.x = w - x*s; P.vw.y = h - y*s; P.vw.s = s; trilha(); });
   P.cv.addEventListener('wheel', e => { e.preventDefault(); const p = mundo(e), k = Math.exp(-e.deltaY*.0012), s = Math.max(.4, Math.min(4, P.vw.s*k)); P.vw.x = p.sx - p.x*s; P.vw.y = p.sy - p.y*s; P.vw.s = s; }, { passive:false });
-  P.cv.addEventListener('dblclick', () => { P.vw = {s:1, x:0, y:0}; });
+  P.cv.addEventListener('dblclick', () => recentra(P));
   el.querySelector('.det').addEventListener('click', ev => cliqueDet(P, ev));
   el.querySelector('.busca').addEventListener('input', ev => { P.q = ev.target.value.trim().toLowerCase(); feed(P); });
   const fd = el.querySelector('.feed');
@@ -353,7 +359,7 @@ function seleciona(P, id) { P.sel = P.sel === id ? null : id; detalhe(P); feed(P
 function inicio() {
   OFF.clear(); salvaOff(); legenda();
   for (const P of PAINEIS.values()) {
-    P.sel = null; P.turno = null; P.foco = null; P.replay = null; P.q = ''; P.vw = {s:1, x:0, y:0};
+    P.sel = null; P.turno = null; P.foco = null; P.replay = null; P.q = ''; recentra(P);
     P.el.querySelector('.busca').value = ''; atualizaUI(P);
   }
   if (PAUSA) alternaPausa();
@@ -398,7 +404,9 @@ $('#trilha').addEventListener('click', ev => {
 function alternaPausa() { PAUSA = !PAUSA; const b = $('#b-pausa'); b.classList.toggle('on', PAUSA); b.innerHTML = PAUSA ? '▶<span class="tx"> RETOMAR</span>' : '❚❚<span class="tx"> PAUSAR</span>'; if (!PAUSA) render(); trilha(); }
 function alternaGiro() { GIRA = !GIRA; $('#b-gira').classList.toggle('on', GIRA); }
 function replayAtual() { for (const P of PAINEIS.values()) { if (!P.T.length) continue; const i = P.turno != null ? P.turno : P.T.length - 1; P.turno = i; P.sel = null; atualizaUI(P); P.replay = { t:P.T[i], i:0, prox:performance.now(), vistos:new Set() }; break; } }
-function centraliza() { for (const P of PAINEIS.values()) P.vw = {s:1, x:0, y:0}; }
+function recentra(P) { P.vw = {s:1, x:0, y:0}; P.cam = { yaw:CAM0.yaw, pitch:CAM0.pitch, vy:0, vp:0 }; }
+function centraliza() { for (const P of PAINEIS.values()) recentra(P); trilha(); }
+function giraTodos(dy, dp) { for (const P of PAINEIS.values()) { P.cam.vy += dy; P.cam.vp += dp; } }
 function telaCheia() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
 function ajuda(abrir) { $('#ajuda').classList.toggle('aberta', abrir ?? !$('#ajuda').classList.contains('aberta')); }
 $('#b-inicio').onclick = inicio; $('#b-voltar').onclick = voltar; $('#b-pausa').onclick = alternaPausa; $('#b-gira').onclick = alternaGiro;
@@ -413,6 +421,10 @@ addEventListener('keydown', e => {
   else if (k === 'g') alternaGiro();
   else if (k === 'r') replayAtual();
   else if (k === 'c') centraliza();
+  else if (k === 'arrowleft') { e.preventDefault(); giraTodos(-.04, 0); }
+  else if (k === 'arrowright') { e.preventDefault(); giraTodos(.04, 0); }
+  else if (k === 'arrowup') { e.preventDefault(); giraTodos(0, -.04); }
+  else if (k === 'arrowdown') { e.preventDefault(); giraTodos(0, .04); }
   else if (k === 'f') telaCheia();
   else if (k === '?') ajuda();
   else if (k === '/') { e.preventDefault(); const b = document.querySelector('.busca'); if (b) b.focus(); }
@@ -622,24 +634,34 @@ function forma(c, f, x, y, r) {
   c.closePath();
 }
 const visivel = n => !OFF.has(n.d.k);
-const ACHAT = 0.42;   // achatamento das orbitas (elipse vista de lado)
-function ptOrbita(cx, cy, r, incl, sx, fi) {   // gira a elipse e depois estica na horizontal: cabe na altura e usa a tela larga
-  const ex = r*Math.cos(fi), ey = r*ACHAT*Math.sin(fi), ci = Math.cos(incl), si = Math.sin(incl);
-  return [cx + (ex*ci - ey*si)*sx, cy + (ex*si + ey*ci), Math.sin(fi)];
+/* ---------- cerebro em 3D: orbitas em planos reais do espaco, camera giravel em qualquer angulo ---------- */
+const CAM0 = { yaw:-0.55, pitch:0.38 };
+const INC = 1.2;   // inclinacao das orbitas (rad); os 3 planos ficam a 60 graus um do outro, como no simbolo do atomo
+const PLANO = [0, Math.PI/3, 2*Math.PI/3].map(t => ({ u:[Math.cos(t), Math.sin(t), 0], v:[-Math.sin(t)*Math.cos(INC), Math.cos(t)*Math.cos(INC), Math.sin(INC)] }));
+const PH = { u:[1, 0, 0], v:[0, 0, 1] };   // plano horizontal
+function pt3(c, r, pl, fi) { const a = Math.cos(fi)*r, b = Math.sin(fi)*r; return [c[0] + pl.u[0]*a + pl.v[0]*b, c[1] + pl.u[1]*a + pl.v[1]*b, c[2] + pl.u[2]*a + pl.v[2]*b]; }
+function gira3(P, p) {   // yaw no eixo Y, depois pitch no eixo X
+  const cy = Math.cos(P.cam.yaw), sy = Math.sin(P.cam.yaw), cp = Math.cos(P.cam.pitch), sp = Math.sin(P.cam.pitch);
+  const x1 = p[0]*cy + p[2]*sy, z1 = -p[0]*sy + p[2]*cy;
+  return [x1, p[1]*cp - z1*sp, p[1]*sp + z1*cp];
 }
+function projeta(P, p) { const g = gira3(P, p), f = P.D/(P.D + g[2]); return [P.ox + g[0]*f, P.oy + g[1]*f, g[2], f]; }   // z > 0 = mais longe
+const limPitch = v => Math.max(-1.45, Math.min(1.45, v));
 function layout(P, w, h, R, dt) {
-  if (GIRA && !P.hover && !P.drag) P.rt += dt;
+  if (GIRA && !P.hover && !P.drag) { P.rt += dt; P.cam.yaw += dt*.00005; }
+  if (!P.drag) { P.cam.yaw += P.cam.vy; P.cam.pitch = limPitch(P.cam.pitch + P.cam.vp); P.cam.vy *= .93; P.cam.vp *= .93; }   // inercia ao soltar
+  P.ox = w/2; P.oy = h/2; P.D = R*3.4; P.R = R;
   const hubs = [...P.hubs.values()].sort((a, b) => a.i - b.i);
-  const mg = Math.min(110, w*.09), cantos = [[w - mg, mg*.8], [mg, mg*.8], [mg, h - mg*.8], [w - mg, h - mg*.8]];
-  if (hubs.length > 1) P.sx = Math.max(1, Math.min(P.sx, (w/2 - mg*2 - 20)/(R*ANEL[2])));
+  const posSec = [[1.5, -.62, .35], [-1.5, -.62, -.35], [-1.4, .72, .55], [1.4, .72, -.55]];
   hubs.forEach((hb, i) => {
-    const [tx, ty] = i === 0 ? [w/2, h/2] : cantos[(i - 1) % 4];
-    hb.x = hb.x ? hb.x + (tx - hb.x)*.08 : tx; hb.y = hb.y ? hb.y + (ty - hb.y)*.08 : ty;
+    const alvo = i === 0 ? [0, 0, 0] : posSec[(i - 1) % 4].map(v => v*R);
+    hb.w = hb.w ? hb.w.map((v, k) => v + (alvo[k] - v)*.08) : alvo.slice();
+    const p = projeta(P, hb.w); hb.x = p[0]; hb.y = p[1]; hb.z = p[2]; hb.f = p[3];
   });
   const hub0 = hubs[0]; if (!hub0) return [];
-  // agrupa: orbitas do nucleo principal (por tipo) e uma orbita circular por nucleo secundario
   const grupos = new Map();
   for (const n of P.nos.values()) {
+    n.tw = null;
     if (!visivel(n)) continue;
     const hb = P.hubs.get(n.dono) || hub0, t = TIPO[n.d.k] || TIPO.ferramenta, chave = hb.i === 0 ? 'a' + t.a : hb.id;
     if (!grupos.has(chave)) grupos.set(chave, { hb, a:hb.i === 0 ? t.a : -1, nos:[] });
@@ -648,26 +670,34 @@ function layout(P, w, h, R, dt) {
   const orbitas = [];
   for (const g of grupos.values()) {
     g.nos.sort((a, b) => data(a.d.ini) - data(b.d.ini) || (a.id < b.id ? -1 : 1));   // ordem estavel: no novo entra no fim
-    if (g.a < 0) {   // nucleo secundario: orbita pequena
-      const rr = Math.min(R*.2, 62, w*.06), N = g.nos.length;
-      g.nos.forEach((n, i) => { const fi = 2*Math.PI*i/N + P.rt*.00012; n.tx = g.hb.x + rr*Math.cos(fi); n.ty = g.hb.y + rr*.8*Math.sin(fi); n.z = Math.sin(fi); });
-      orbitas.push({ hb:g.hb, r:rr, circ:true });
+    if (g.a < 0) {   // nucleo secundario: uma orbita horizontal pequena
+      const rr = R*.24, N = g.nos.length;
+      g.nos.forEach((n, i) => { n.tw = pt3(g.hb.w, rr, PH, 2*Math.PI*i/N + P.rt*.00012); });
+      orbitas.push({ hb:g.hb, r:rr, pl:PH, circ:true });
       continue;
     }
-    const base = R*ANEL[g.a], perim = Math.PI*(base*P.sx + base*ACHAT), cap = Math.max(6, Math.floor(perim/44)), sub = Math.ceil(g.nos.length/cap);
+    const base = R*ANEL[g.a], cap = Math.max(6, Math.floor(2*Math.PI*base/40)), sub = Math.ceil(g.nos.length/cap);
     for (let j = 0; j < sub; j++) {
-      const parte = g.nos.slice(j*cap, (j + 1)*cap), r = base*(1 + .13*j), sent = (g.a % 2 ? -1 : 1), off = j*.5;
-      parte.forEach((n, i) => { const fi = 2*Math.PI*i/parte.length + off + sent*P.rt*.00007; const p = ptOrbita(hub0.x, hub0.y, r, INCL[g.a], P.sx, fi); n.tx = p[0]; n.ty = p[1]; n.z = p[2]; });
-      orbitas.push({ hb:hub0, r, incl:INCL[g.a], a:g.a, j });
+      const parte = g.nos.slice(j*cap, (j + 1)*cap), r = base*(1 + .14*j), sent = (g.a % 2 ? -1 : 1), off = j*.5;
+      parte.forEach((n, i) => { n.tw = pt3([0, 0, 0], r, PLANO[g.a], 2*Math.PI*i/parte.length + off + sent*P.rt*.00007); });
+      orbitas.push({ hb:hub0, r, pl:PLANO[g.a], a:g.a, j });
     }
   }
   for (const n of P.nos.values()) {
-    if (n.tx == null) continue;
-    if (P.drag && P.drag.no === n) continue;   // arrastando: segue o mouse; ao soltar volta para a orbita
-    if (n.x === null) { n.x = hub0.x; n.y = hub0.y; }
-    n.x += (n.tx - n.x)*.12; n.y += (n.ty - n.y)*.12;
+    if (!n.tw) continue;
+    if (!n.w) n.w = hub0.w.slice();
+    n.w = n.w.map((v, k) => v + (n.tw[k] - v)*.12);
+    const p = projeta(P, n.w); n.x = p[0]; n.y = p[1]; n.f = p[3]; n.z = Math.max(-1, Math.min(1, -p[2]/R));   // z > 0 = na frente
   }
   return orbitas;
+}
+function desenhaAnel(c, P, cen, r, pl, frente, tras, trac) {   // anel em 3D: parte da frente mais forte que a de tras
+  const N = 72; let ant = projeta(P, pt3(cen, r, pl, 0));
+  for (let i = 1; i <= N; i++) {
+    const p = projeta(P, pt3(cen, r, pl, 2*Math.PI*i/N));
+    if (!trac || i % 2) { c.strokeStyle = (ant[2] + p[2]) < 0 ? frente : tras; c.beginPath(); c.moveTo(ant[0], ant[1]); c.lineTo(p[0], p[1]); c.stroke(); }
+    ant = p;
+  }
 }
 
 // o que fica aceso: replay > pergunta selecionada > sessao em foco
@@ -685,7 +715,7 @@ function desenha(P, tms) {
   if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)) { cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
   const c = P.cx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
   c.setTransform(dpr*P.vw.s, 0, 0, dpr*P.vw.s, dpr*P.vw.x, dpr*P.vw.y);
-  const R = Math.min(w, h)/2 - 22, cor = P.m.cor, T = agora(); P.sx = Math.max(1, Math.min(1.9, (w - 60)/(h - 20)));
+  const R = Math.min(w*.4, h/2)*.86, cor = P.m.cor, T = agora();
   const orbitas = layout(P, w, h, R, dt);
   const hub0 = [...P.hubs.values()].find(x => x.i === 0); if (!hub0) return;
   const ativo = T - hub0.ult < 90e3;
@@ -699,21 +729,23 @@ function desenha(P, tms) {
   const filtro = filtroAtivo(P);
   const alfa = id => (filtro && !filtro.has(id)) ? .07 : (P.sel && P.sel !== id ? .4 : 1);
 
+  // piso holografico abaixo do atomo + varredura girando
+  c.lineWidth = 1;
+  for (let k = 1; k <= 4; k++) desenhaAnel(c, P, [0, R*1.02, 0], R*.33*k, PH, hexA(cor, .09), hexA(cor, .03), k % 2 === 0);
+  { const a = tms/2400, p0 = projeta(P, [0, R*1.02, 0]), p1 = projeta(P, pt3([0, R*1.02, 0], R*1.32, PH, a));
+    const g = c.createLinearGradient(p0[0], p0[1], p1[0], p1[1]); g.addColorStop(0, hexA(cor, 0)); g.addColorStop(1, hexA(cor, .35));
+    c.strokeStyle = g; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke(); }
   // orbitas
   const corOrb = ['#B48CFF', '#F5F3FF', '#FF4D6D'];
   for (const o of orbitas) {
-    c.save(); c.translate(o.hb.x, o.hb.y);
-    if (o.circ) { c.strokeStyle = hexA(cor, .18); c.lineWidth = 1; c.setLineDash([2, 5]); c.beginPath(); c.ellipse(0, 0, o.r, o.r*.8, 0, 0, Math.PI*2); c.stroke(); c.restore(); continue; }
-    c.scale(P.sx, 1); c.rotate(o.incl);
-    const k = corOrb[o.a];
-    c.strokeStyle = hexA(k, o.j ? .10 : .20); c.lineWidth = 1.2; c.setLineDash(o.j ? [2, 6] : []);
-    c.beginPath(); c.ellipse(0, 0, o.r, o.r*ACHAT, 0, 0, Math.PI*2); c.stroke(); c.setLineDash([]);
-    if (!o.j) {   // "eletron" correndo na orbita
-      const fi = tms/2600*(o.a % 2 ? -1 : 1) + o.a*2;
-      c.fillStyle = hexA(k, .9); c.beginPath(); c.arc(o.r*Math.cos(fi), o.r*ACHAT*Math.sin(fi), 2.2, 0, Math.PI*2); c.fill();
+    const k = o.circ ? cor : corOrb[o.a];
+    c.lineWidth = o.j ? 1 : 1.3;
+    desenhaAnel(c, P, o.hb.w, o.r, o.pl, hexA(k, o.circ ? .32 : o.j ? .2 : .55), hexA(k, o.circ ? .1 : o.j ? .06 : .14), !!o.j);
+    if (!o.circ && !o.j) {
+      const fi = tms/2600*(o.a % 2 ? -1 : 1) + o.a*2, p = projeta(P, pt3([0, 0, 0], o.r, o.pl, fi));
+      c.fillStyle = hexA(k, p[2] < 0 ? .95 : .4); c.beginPath(); c.arc(p[0], p[1], 2.6*p[3], 0, Math.PI*2); c.fill();   // "eletron"
+      const q = projeta(P, pt3([0, 0, 0], o.r, o.pl, .05)); c.fillStyle = hexA(k, .5); c.font = '9px Cascadia Mono, Consolas'; c.textAlign = 'left'; c.fillText(NOME_ANEL[o.a], q[0] + 8, q[1] - 6);
     }
-    c.restore();
-    if (!o.j) { const p = ptOrbita(o.hb.x, o.hb.y, o.r, o.incl, P.sx, Math.PI*.02); c.fillStyle = hexA(k, .45); c.font = '9px Cascadia Mono, Consolas'; c.textAlign = 'left'; c.fillText(NOME_ANEL[o.a], p[0] + 8, p[1] - 6); }
   }
 
   // ligacoes nucleo -> no (fortes quando recentes ou em destaque)
@@ -739,7 +771,7 @@ function desenha(P, tms) {
 
   // nucleos atras, nos na ordem de profundidade (os de tras primeiro: efeito 3D)
   const desenhaHub = hb => {
-    const prin = hb.i === 0, rr = prin ? 22 : 12, vel = (T - hb.ult < 90e3) ? 1400 : 6000, foco = P.foco === hb.id;
+    const prin = hb.i === 0, rr = (prin ? 22 : 12)*(hb.f || 1), vel = (T - hb.ult < 90e3) ? 1400 : 6000, foco = P.foco === hb.id;
     c.globalAlpha = P.foco && !foco ? .3 : 1;
     const g = c.createRadialGradient(hb.x, hb.y, 0, hb.x, hb.y, rr*2); g.addColorStop(0, '#FFFFFF'); g.addColorStop(.22, hexA(cor, .95)); g.addColorStop(.6, hexA('#FF4D6D', .25)); g.addColorStop(1, hexA(cor, 0));
     c.fillStyle = g; c.beginPath(); c.arc(hb.x, hb.y, rr*2, 0, Math.PI*2); c.fill();
@@ -753,7 +785,7 @@ function desenha(P, tms) {
   const lista = [...P.nos.values()].filter(n => n.x !== null && visivel(n)).sort((a, b) => a.z - b.z);
   const atras = lista.filter(n => n.z < 0), frente = lista.filter(n => n.z >= 0);
   const desenhaNo = n => {
-    const t = TIPO[n.d.k] || TIPO.ferramenta, prof = .78 + .22*(n.z + 1)/2, r = (3.5 + 2.2*Math.log2(1 + n.d.n))*prof, al = alfa(n.id)*(.55 + .45*(n.z + 1)/2);
+    const t = TIPO[n.d.k] || TIPO.ferramenta, prof = (n.f || 1)*(.85 + .15*(n.z + 1)/2), r = (3.5 + 2.2*Math.log2(1 + n.d.n))*prof, al = alfa(n.id)*(.55 + .45*(n.z + 1)/2);
     let rec = Math.exp(-(T - data(n.d.ult))/(6*60e3)); if (t.a === 0) rec = Math.max(rec, .5);
     const real = P.realce === n.id || P.hover === n || P.sel === n.id;
     c.globalAlpha = real ? 1 : al;
@@ -776,6 +808,13 @@ function desenha(P, tms) {
   }
   frente.forEach(desenhaNo);
 
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  { const g0 = [34, 34], ax = [[[1, 0, 0], '#FF4D6D', 'X'], [[0, -1, 0], '#F5F3FF', 'Y'], [[0, 0, 1], '#B48CFF', 'Z']];
+    c.lineWidth = 1.5; c.font = '9px Cascadia Mono, Consolas'; c.textAlign = 'center';
+    for (const [v, k, l] of ax) { const g = gira3(P, v); c.strokeStyle = k; c.fillStyle = k; c.globalAlpha = g[2] > 0 ? .45 : 1; c.beginPath(); c.moveTo(g0[0], g0[1]); c.lineTo(g0[0] + g[0]*18, g0[1] + g[1]*18); c.stroke(); c.fillText(l, g0[0] + g[0]*25, g0[1] + g[1]*25 + 3); }
+    c.globalAlpha = 1; c.fillStyle = '#8A80A8'; c.textAlign = 'left';
+    const gr = v => Math.round(((v*180/Math.PI) % 360 + 540) % 360 - 180);
+    c.fillText(`giro ${gr(P.cam.yaw)}°  inclinação ${gr(P.cam.pitch)}°`, 8, 68); }
   P.hover = perto; P.cv.classList.toggle('mao', !!perto && !P.drag);
   const dica = $('#dica');
   if (perto && P.cliX != null && !P.drag) {

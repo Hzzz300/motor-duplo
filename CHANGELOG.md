@@ -3,6 +3,16 @@
 Todas as mudanças relevantes deste projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [7.0.0] - 2026-12-03
+### Alterado
+- O átomo virou 3D de verdade. Cada órbita é um plano no espaço, e os três ficam a 60° um do outro. A câmera gira em qualquer ângulo, com perspectiva: o que está perto aparece maior e mais forte.
+- Arrastar o mapa agora **gira** a câmera, com inércia ao soltar. Para mover o mapa, use Shift+arrastar ou o botão direito. Arrastar um nó deixou de esticar a ligação.
+### Adicionado
+- Setas do teclado giram e inclinam o átomo.
+- Piso holográfico com varredura, abaixo do átomo.
+- Indicador de eixos X/Y/Z no canto, com o ângulo de giro e de inclinação.
+- Centralizar (`C`, duplo clique ou Início) também volta a câmera ao ângulo inicial.
+
 ## [6.1.0] - 2026-12-03
 ### Adicionado
 - Layout para celular e janelas estreitas:
@@ -78,6 +88,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Painel NOC no terminal com várias máquinas: CPU, RAM, discos e status online/offline.
 - Batimento de cada máquina gravado no Google Drive.
 
+[7.0.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v7.0.0
 [6.1.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v6.1.0
 [6.0.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v6.0.0
 [5.0.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v5.0.0

@@ -28,7 +28,7 @@ Criado por **Patryck Hartz**: técnico de suporte de TI, estudante de Análise e
 
 **Cérebro (`cerebro.html`)**
 - **Mapa em forma de átomo.** O núcleo é a sessão. Três órbitas inclinadas a 60° mostram, de dentro para fora: as fontes (contexto e memória), os arquivos e buscas, e as ações (comandos, web, agentes, conectores).
-  - Os nós ficam espaçados por igual e giram devagar, com profundidade 3D.
+  - **3D de verdade:** cada órbita é um plano no espaço e a câmera gira em qualquer ângulo. Arraste para girar (com inércia ao soltar), use as setas do teclado ou um dedo no celular. Tem perspectiva, piso holográfico e indicador de eixos X/Y/Z com o ângulo atual.
   - O giro para quando o mouse passa por cima, para facilitar o clique.
   - Sessões paralelas viram núcleos menores nos cantos.
 - **Menu com navegação clara:**
@@ -44,7 +44,7 @@ Criado por **Patryck Hartz**: técnico de suporte de TI, estudante de Análise e
   - possível loop (3 ou mais erros em 12 passos);
   - contexto perto do ponto em que compactou da última vez;
   - dados parados.
-- **Navegação:** zoom, mover, arrastar nós, filtros por tipo, busca nos eventos, foco por sessão; Esc limpa tudo.
+- **Navegação:** arrastar gira em 3D, Shift+arrastar (ou botão direito) move, roda ou + − dá zoom, `C` ou duplo clique recentraliza câmera e mapa. Também: filtros por tipo, busca nos eventos e foco por sessão. Esc limpa tudo.
 - **Várias máquinas lado a lado**, com o estado de cada uma recebido pelo Google Drive.
 
 ## Arquitetura
