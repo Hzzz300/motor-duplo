@@ -30,6 +30,7 @@ O projeto começou como um painel de terminal para ver vários computadores de u
 | [6.1](https://github.com/Hzzz300/motor-duplo/releases/tag/v6.1.0) | 03/12/2026 | Celular: layout em coluna, toque e zoom por botão. |
 | [7.0](https://github.com/Hzzz300/motor-duplo/releases/tag/v7.0.0) | 03/12/2026 | Átomo em 3D de verdade, com câmera que gira em qualquer ângulo. |
 | [7.1](https://github.com/Hzzz300/motor-duplo/releases/tag/v7.1.0) | 04/12/2026 | **Linha do tempo da sessão e sinapse de cada criação.** Partida 3× mais rápida, rodada completa de QA, testes e CI mais rígido. |
+| [8.0](https://github.com/Hzzz300/motor-duplo/releases/tag/v8.0.0) | 04/12/2026 | **Fase 2: fila de tarefas.** As máquinas dividem o trabalho (renders, conversões) pela potência medida e pela carga do momento. Alertas no celular quando a IA trava ou espera você. |
 
 Detalhes de cada versão: [CHANGELOG](CHANGELOG.md).
 
@@ -42,6 +43,16 @@ Detalhes de cada versão: [CHANGELOG](CHANGELOG.md).
 - **Vigia cruzado:** a máquina mais forte online vigia as outras.
 - Funciona em **Windows PowerShell 5.1 e PowerShell 7**, com cores de 24 bits no Windows Terminal e modo simples para terminais antigos.
 
+**Fila de tarefas: o "motor duplo" de verdade (Fase 2)**
+- Cada máquina roda um **trabalhador** (`motor.ps1 -Trabalhador`). Você manda uma tarefa de qualquer uma delas:
+  ```powershell
+  .\motor.ps1 -Enviar h264 -Entrada "G:\Meu Drive\videos\clip.mp4"
+  ```
+- **Quem pega é a máquina que rende mais naquele momento.** O cálculo usa a potência medida no benchmark (CPU ou vídeo), a fração de CPU livre, se está na tomada e se já está ocupada. Todas chegam à mesma escolha sem servidor central.
+- **Plano B:** se a escolhida não pegar em 3 minutos (desligou, Drive atrasado), qualquer máquina com a receita assume.
+- **Seguro por padrão:** a tarefa só diz o nome da receita e os arquivos. O comando de verdade vem de `motor-receitas.json`, local de cada máquina e fora do Git, com [exemplos](motor-receitas.exemplo.json): H.264, Quick Sync, vertical 9:16 e MP3. Arquivos fora da pasta compartilhada são recusados, e o programa roda sem shell e com prioridade baixa, para a máquina seguir usável.
+- Aviso no celular quando termina ou falha. A fila aparece no painel e em `motor.ps1 -Fila`.
+
 **Cérebro (`cerebro.html`)**
 - **Átomo em 3D.** O núcleo é a sessão. Três órbitas, em planos a 60° um do outro, guardam de dentro para fora: as fontes (contexto e memória), os arquivos e buscas, e as ações (comandos, web, agentes, conectores).
   - A câmera gira em qualquer ângulo. Arraste para girar, com inércia ao soltar, ou use as setas e um dedo no celular.
@@ -53,6 +64,7 @@ Detalhes de cada versão: [CHANGELOG](CHANGELOG.md).
 - **Sinapse.** Um traço luminoso liga, em ordem, os passos até o ponto escolhido. No detalhe de um arquivo, **⚡ sinapse** toca como ele nasceu, da pergunta até a primeira edição.
 - **Perguntas** com duração, passos, tokens gerados, contexto no fim e quanto veio do cache. O replay de cada pergunta usa a mesma linha do tempo.
 - **Alertas calculados dos dados:** possível loop (3 ou mais erros em 12 passos), contexto perto do ponto em que compactou da última vez e dados parados.
+- **No celular também:** a IA em possível loop, parada esperando sua permissão ou terminada esperando sua resposta há 5 minutos. Desliga com `"ia": false` no `motor-alertas.json`.
 - **Navegação clara:**
   - **⌂ Início** e **← Voltar**, mais a trilha **"Você está em"**;
   - filtros por tipo, busca nos eventos, foco por sessão, tela cheia;
@@ -116,7 +128,12 @@ flowchart LR
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\motor.ps1 -Cerebro
    ```
-4. Teste rápido, desenhando um quadro e saindo:
+4. Fila de tarefas: copie `motor-receitas.exemplo.json` para `motor-receitas.json` em cada máquina que deve trabalhar e deixe rodando:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\motor.ps1 -Trabalhador
+   ```
+   A pasta compartilhada padrão é o Google Drive. Para usar outra (rede, outro serviço), defina `MOTOR_DUPLO_DRIVE`.
+5. Teste rápido, desenhando um quadro e saindo:
    ```powershell
    .\motor.ps1 -UmaVez -Largura 190 -Altura 44
    ```

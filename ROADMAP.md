@@ -4,25 +4,27 @@ O Motor Duplo está em desenvolvimento ativo. Este é o plano, do mais próximo 
 
 Regra que vale para tudo: **nenhum dado inventado.** Cada número na tela sai de uma fonte real e verificável. Se não der para medir, não aparece.
 
-## Agora · v7.x
+## Foco · Fase 2, o motor duplo de verdade
 
-- [ ] **Alerta no celular quando a IA trava ou espera.** Usa os alertas calculados que já existem (3 ou mais erros em 12 passos, ou a sessão aguardando resposta há X minutos) pelo mesmo ntfy do painel.
-- [ ] **Custo por pergunta em dólar.** Multiplica os tokens que já são medidos pela tabela de preço do modelo e mostra um ranking das perguntas mais caras do dia.
-- [ ] **Exportar a linha do tempo como vídeo ou GIF**, gravado direto do canvas, para mostrar uma sessão inteira em 20 segundos.
+- [x] **v8.0: fila de tarefas.** Cada tarefa inteira vai para a máquina que rende mais naquele momento, com plano B e receitas seguras.
+- [ ] **v8.1: render dividido.** Um vídeo longo é cortado em pedaços proporcionais à potência de cada máquina. Cada uma codifica a sua parte em paralelo, e a última junta tudo sem recomprimir. Duas máquinas, metade do tempo.
+- [ ] **v8.2: trabalhador sempre ligado.** Sobe sozinho com o Windows, com um botão no painel para pausar a máquina na fila ("estou jogando, não me use").
+- [ ] **v8.3: fila no Cérebro.** Linha do tempo das tarefas por máquina, com tempo de cada uma e o ganho real medido contra rodar numa máquina só.
 
-## Próximo · v8
+## Depois
 
-- [ ] **Histórico persistente.** Hoje a linha do tempo cobre a janela lida (os últimos 400 passos). Gravar um resumo diário permite voltar a qualquer dia.
-- [ ] **Mapa de calor de arquivos:** os arquivos que a IA mais lê e altera na semana, que mostram onde o projeto "dói".
-- [ ] **Comparar duas sessões lado a lado:** o que cada uma consultou e quanto custou.
-- [ ] **Ação a partir do nó:** abrir o arquivo no editor com um clique.
+- [ ] **Hook nativo do Claude Code** no lugar de ler os registros.
+  - Eventos chegam na hora, sem varrer arquivo.
+  - O pedido de permissão vira um sinal exato, em vez de "parada há 5 minutos".
+  - Dá para responder pelo celular: o hook espera a resposta do ntfy.
+- [ ] **Histórico persistente.** Um resumo por dia, para a linha do tempo voltar a qualquer data, não só aos últimos 400 passos.
+- [ ] **Mapa de calor da semana:** os arquivos que a IA mais lê e altera.
+- [ ] **Comparar duas sessões lado a lado:** o que cada uma consultou, quantos passos levou e quanto contexto gastou.
 
-## Depois · v9+
+## Em avaliação
 
-- [ ] **Fase 2 do motor: fila de tarefas.** Distribuir trabalho (renders, builds) entre as máquinas conforme a potência e a carga de cada uma. É o "motor duplo" de verdade.
-- [ ] **Hook nativo do Claude Code** no lugar da leitura dos registros, para eventos instantâneos e sem varrer arquivo.
-- [ ] **Canal em tempo real** (WebSocket local) no lugar do `dados.js` relido a cada 0,5 s.
-- [ ] **Instalador de um comando** e configuração da frota por arquivo, sem editar o script.
+- [ ] Custo estimado por pergunta, em dólar, a partir dos tokens medidos.
+- [ ] Exportar a linha do tempo da sinapse como vídeo ou GIF.
 
 ## Feito
 

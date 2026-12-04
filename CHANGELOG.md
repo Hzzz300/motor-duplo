@@ -6,6 +6,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ## [Não lançado]
 Veja o [ROADMAP](ROADMAP.md).
 
+## [8.0.0] - 2026-12-04
+### Adicionado
+- **Fila de tarefas (Fase 2).** As máquinas dividem o trabalho entre si.
+  - `motor.ps1 -Trabalhador` entra na fila; `-Enviar <receita> -Entrada <arquivo>` manda uma tarefa; `-Fila` mostra pendentes, rodando, últimas e trabalhadores no ar.
+  - Escolha distribuída e determinística: potência do benchmark (CPU ou vídeo) × CPU livre agora, metade na bateria, um quarto se já está ocupada. Sem servidor central.
+  - Plano B: depois de 3 minutos, qualquer máquina com a receita pega a tarefa.
+  - Receitas locais em `motor-receitas.json` (fora do Git), com exemplos: H.264, H.264 por Quick Sync, vertical 9:16 e MP3.
+  - Segurança: a tarefa traz só o nome da receita e caminhos `drive:`; caminho fora da pasta compartilhada é recusado; o programa roda sem shell, com prioridade baixa e tempo máximo.
+  - Aviso no celular quando a tarefa termina ou falha; caixa da fila no painel com os trabalhadores, o que está rodando e o último resultado.
+- **Alertas da IA no celular:** possível loop, parada esperando permissão (ou num comando longo) e terminada esperando resposta, depois de 5 minutos. Desligável com `"ia": false`.
+- `MOTOR_DUPLO_DRIVE`: usa outra pasta compartilhada no lugar do Google Drive (rede, outro serviço, testes).
+- Testes da fila: recusa de caminho fora do Drive, caminho relativo, escolha da máquina mais forte e ociosa, e recusa de tarefa maliciosa pelo trabalhador.
+
 ## [7.1.0] - 2026-12-04
 ### Adicionado
 - **Linha do tempo da sessão:**
@@ -119,7 +132,8 @@ Veja o [ROADMAP](ROADMAP.md).
 - Painel NOC no terminal com várias máquinas: CPU, RAM, discos e status online/offline.
 - Batimento de cada máquina gravado no Google Drive.
 
-[Não lançado]: https://github.com/Hzzz300/motor-duplo/compare/v7.1.0...HEAD
+[Não lançado]: https://github.com/Hzzz300/motor-duplo/compare/v8.0.0...HEAD
+[8.0.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v8.0.0
 [7.1.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v7.1.0
 [7.0.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v7.0.0
 [6.1.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v6.1.0
