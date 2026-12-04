@@ -7,17 +7,10 @@ on:
 
 jobs:
   powershell:
-    name: Sintaxe e análise (PowerShell 5.1 e 7)
+    name: PowerShell 5.1 e 7 · análise · testes
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Sintaxe no PowerShell 7
-        shell: pwsh
-        run: |
-          $e = $null
-          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\motor.ps1", [ref]$null, [ref]$e)
-          if ($e) { $e | ForEach-Object { Write-Error $_.Message }; exit 1 }
 
       - name: Sintaxe no Windows PowerShell 5.1
         shell: powershell
@@ -26,24 +19,41 @@ jobs:
           [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\motor.ps1", [ref]$null, [ref]$e)
           if ($e) { $e | ForEach-Object { Write-Error $_.Message }; exit 1 }
 
-      - name: Renderiza um quadro sem erro
-        shell: pwsh
-        run: |
-          $saida = .\motor.ps1 -UmaVez -Largura 190 -Altura 44 2>&1 | Out-String
-          if ($saida -match 'Exception') { Write-Error $saida; exit 1 }
-
-      - name: PSScriptAnalyzer (só erros)
+      - name: PSScriptAnalyzer (erros e avisos, com as regras do projeto)
         shell: pwsh
         run: |
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
-          $r = Invoke-ScriptAnalyzer -Path .\motor.ps1 -Severity Error
+          $r = Invoke-ScriptAnalyzer -Path .\motor.ps1 -Settings .\PSScriptAnalyzerSettings.psd1
           $r | Format-Table -AutoSize
           if ($r) { exit 1 }
+
+      - name: Testes (Pester 5+)
+        shell: pwsh
+        run: |
+          Install-Module Pester -MinimumVersion 5.5 -Force -Scope CurrentUser -SkipPublisherCheck
+          Import-Module Pester -MinimumVersion 5.5
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = '.\tests'; $cfg.Run.Exit = $true; $cfg.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $cfg
+
+  pagina:
+    name: JavaScript da página
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sintaxe do script do cerebro.html e do demo.js
+        run: |
+          node -e "const h=require('fs').readFileSync('cerebro.html','utf8');const m=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');require('fs').writeFileSync('/tmp/cerebro.js',m);"
+          node --check /tmp/cerebro.js
+          node --check demo.js
 
   pages:
     name: Demo no GitHub Pages
     if: github.ref == 'refs/heads/main'
-    needs: powershell
+    needs: [powershell, pagina]
     runs-on: ubuntu-latest
     permissions:
       pages: write
