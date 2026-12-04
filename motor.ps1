@@ -1,16 +1,20 @@
 ﻿# MOTOR DUPLO - varias maquinas trabalhando como um so motor (painel NOC no terminal + Cerebro da IA).
-# Fase 1 (esta): batimento + painel NOC. Fase 2: fila de tarefas dividida pela potencia de cada maquina.
+# Fase 1: batimento + painel NOC + Cerebro da IA. Fase 2: fila de tarefas dividida pela potencia de cada maquina.
 #   powershell -ExecutionPolicy Bypass -File ".\motor.ps1"            -> painel ([q] sai)
 #   ... -Batimento [-Forcar]  grava o estado desta maquina (sync-fundo, tarefa agendada e o proprio painel)
 #   ... -Simples              painel sem cores VT (terminal antigo)
 #   ... -UmaVez               desenha um quadro e sai (teste/captura; -Largura/-Altura simulam a janela)
+#   ... -Trabalhador          entra na fila de tarefas (Fase 2) e executa o que for escolhido para esta maquina
+#   ... -Enviar <receita> -Entrada <arquivo no Drive> [-Saida ...] [-Maquina X]   poe uma tarefa na fila
+#   ... -Fila                 mostra a fila (pendentes, rodando, ultimas concluidas e trabalhadores)
 # Estado de cada maquina: <Meu Drive>\09*Utilit*\Motor Duplo\estado\<MAQUINA>.json (~1 KB)
 # Alertas no celular: ver bloco ALERTAS (ntfy.sh, config em motor-alertas.json).
 # Formato do JSON: v2 = v1 + rede, temp_c, saude_disco, tipo_disco, gdrive, cpu_hist (48 pontos). Campos antigos intactos: o painel
 # aceita os dois (maquina ainda no v1 mostra "n/d" ate o proximo sync dela).
 # Sem servidor, sem dependencia, sem processo parado. Arquivo salvo em UTF-8 COM BOM (caracteres de bloco e acentos).
 param([switch]$Batimento, [switch]$Cerebro, [switch]$Forcar, [switch]$Simples, [switch]$UmaVez,
-      [int]$Intervalo = 3, [int]$Largura = 0, [int]$Altura = 0, [string]$Avisar = '', [int]$Prioridade = 3, [switch]$Resumo)
+      [int]$Intervalo = 3, [int]$Largura = 0, [int]$Altura = 0, [string]$Avisar = '', [int]$Prioridade = 3, [switch]$Resumo,
+      [switch]$Trabalhador, [string]$Enviar = '', [string]$Entrada = '', [string]$Saida = '', [string]$Maquina = '', [switch]$Fila)
 $ErrorActionPreference = 'SilentlyContinue'
 $Me = $env:COMPUTERNAME
 $Sync = $PSScriptRoot
@@ -25,6 +29,7 @@ $FROTA = @(
 
 # ===================== COLETA (batimento) =====================
 function Raiz-Drive {
+  if ($env:MOTOR_DUPLO_DRIVE -and (Test-Path -LiteralPath $env:MOTOR_DUPLO_DRIVE)) { return [IO.Path]::GetFullPath($env:MOTOR_DUPLO_DRIVE).TrimEnd('') }   # outra pasta compartilhada (rede, outro servico) ou testes
   Get-PSDrive -PSProvider FileSystem | ForEach-Object {
     foreach ($n in 'Meu Drive', 'My Drive') { $p = Join-Path $_.Root $n; if (Test-Path -LiteralPath $p) { $p } }
   } | Select-Object -First 1
@@ -272,7 +277,7 @@ $CER_TIT = @{}   # titulo das sessoes paradas (cache por data de gravacao)
 
 function Novo-Estado {
   @{ off = [long]0; cortado = $false; ev = (New-Object System.Collections.ArrayList); nos = @{}; vistos = @{}; hist = (New-Object System.Collections.ArrayList); uso = (New-Object System.Collections.ArrayList); ultMsg = $null
-     titulo = $null; ultPrompt = $null; pergunta = $null; modelo = $null; ctx = 0; cwd = $null }
+     titulo = $null; ultPrompt = $null; pergunta = $null; modelo = $null; ctx = 0; cwd = $null; ultK = $null; ultT = $null }
 }
 
 function Add-No($st, $id, $k, $r, $d, $ts, [bool]$edita) {
@@ -355,6 +360,7 @@ function Processar-Linha($st, $ln) {
   $ehU = (-not $ehA) -and ($ln -match '"type":\s*"user"')
   if (-not ($ehA -or $ehU)) { return }
   if ($ehU -and $ln -match '"tool_result"') {   # resultado de ferramenta: so interessa se falhou
+    $st.ultK = 'resultado'; if ($ln -match '"timestamp":\s*"([^"]+)"') { $st.ultT = Hora-Local $Matches[1] }
     if ($ln -match '"is_error":\s*true' -and $ln -match '"timestamp":\s*"([^"]+)"') { Add-Evento $st (Hora-Local $Matches[1]) 'erro' 'uma ferramenta falhou; vai corrigir e tentar de novo' }
     return
   }
@@ -368,7 +374,7 @@ function Processar-Linha($st, $ln) {
     $limpo = ($texto -replace '(?s)<system-reminder>.*?</system-reminder>', '' -replace '(?s)<([a-z_-]+)[^>]*>.*?</\1>', '').Trim()
     if ($limpo -match '^This session is being continued') { $st.vistos = @{}; foreach ($id in @($st.nos.Keys)) { $nx = $st.nos[$id]; if ($nx.k -in 'contexto', 'memoria' -and [datetime]$nx.ult -lt $ts.AddMinutes(-3)) { $st.nos.Remove($id) } }; Add-Evento $st $ts 'contexto' 'contexto cheio: compactou e retomou de um resumo'; return }
     if ($o.isMeta -or $limpo -match '^\[Request interrupted') { return }
-    if ($limpo) { $st.pergunta = $limpo; Add-Evento $st $ts 'pergunta' $limpo }
+    if ($limpo) { $st.pergunta = $limpo; $st.ultK = 'pergunta'; $st.ultT = $ts; Add-Evento $st $ts 'pergunta' $limpo }
     return
   }
   if ($o.message.model) { $st.modelo = $o.message.model }
@@ -389,6 +395,8 @@ function Processar-Linha($st, $ln) {
       'tool_use' { $p = Passo-Ferramenta $b; Add-No $st $p[2] $p[3] $p[4] $p[5] $ts $p[6]; Add-Evento $st $ts $p[0] $p[1] $p[2] }
     }
   }
+  $tipos = @($cont | ForEach-Object { $_.type })
+  if ('tool_use' -in $tipos) { $st.ultK = 'ferramenta'; $st.ultT = $ts } elseif ('text' -in $tipos) { $st.ultK = 'texto'; $st.ultT = $ts }
 }
 
 function Resumo-Sessao($st, $fi, [int]$nEv = 45) {
@@ -401,6 +409,7 @@ function Resumo-Sessao($st, $fi, [int]$nEv = 45) {
     id = $fi.BaseName.Substring(0, [math]::Min(8, $fi.BaseName.Length))
     titulo = $(if ($st.titulo) { Corta $st.titulo 60 } else { 'sessão sem título' }); projeto = $proj
     ultima = $fi.LastWriteTime.ToString('s'); modelo = $st.modelo; contexto = $st.ctx
+    ultk = $st.ultK; ultt = $(if ($st.ultT) { $st.ultT.ToString('s') } else { $null })
     pergunta = (Corta $perg 220)
     nctx = @($fontes | Where-Object { $_.k -eq 'contexto' }).Count; nmem = @($fontes | Where-Object { $_.k -eq 'memoria' }).Count
     refs = @($fontes | Select-Object -First 8 | ForEach-Object { $_.k.Substring(0, 1) + ':' + $_.r })
@@ -738,7 +747,8 @@ function Processar-Alertas($e) {
     $online = [bool]($e.rede.ip) -and ($null -ne $e.rede.ping_ms)
     $pa = Pasta-Alertas
     Vigiar-Internet $e $cfg $online
-    Tratar-Alertas (Join-Path $pa "estado-$Me.json") (Alertas-Locais $e) $cfg $online
+    $loc = Alertas-Locais $e; try { foreach ($kv in (Alertas-IA).GetEnumerator()) { $loc[$kv.Key] = $kv.Value } } catch {}
+    Tratar-Alertas (Join-Path $pa "estado-$Me.json") $loc $cfg $online
     $v = Alertas-Vigia
     if ($null -ne $v) { Tratar-Alertas (Join-Path $pa 'estado-vigia.json') $v $cfg $online -Compartilhado }
     if ($online) { [void](Resumo-Diario $cfg) }   # bom-dia: 1x por dia, depois das 8h, pela maquina lider
@@ -752,6 +762,163 @@ function Ha($t) {   # usado pelos alertas e pelo painel
   if ($s -lt 90) { "$([int]$s) s" } elseif ($s -lt 5400) { "$([int]($s / 60)) min" } elseif ($s -lt 172800) { "$([int]($s / 3600)) h" } else { "$([int]($s / 86400)) d" }
 }
 
+# ===================== FILA DE TAREFAS (Fase 2: o motor duplo de verdade) =====================
+# Cada maquina roda "motor.ps1 -Trabalhador" (escondido). Tarefas entram em <Motor Duplo>\fila\pendente como JSON
+# ("motor.ps1 -Enviar <receita> -Entrada <arquivo>"). Todos os trabalhadores calculam a MESMA escolha a partir dos
+# dados no Drive (potencia do benchmark x CPU livre agora, na tomada ou nao, ja ocupada ou nao) e so a escolhida pega.
+# Se a escolhida nao pegar em 3 min (desligou, Drive atrasado), qualquer maquina que tenha a receita pega.
+# SEGURANCA: a tarefa so diz o NOME da receita e os arquivos. O comando de verdade vem do motor-receitas.json LOCAL
+# de cada maquina (fora do git): uma tarefa plantada no Drive nao executa nada que voce nao definiu. Os arquivos
+# precisam estar dentro do Google Drive ("drive:<caminho>", recusa ".."), e o programa roda sem shell.
+$CfgReceitas = Join-Path $Sync 'motor-receitas.json'
+function Pasta-Fila([string]$sub) { $p = Join-Path (Split-Path (Pasta-Estado)) "fila\$sub"; New-Item -ItemType Directory -Force $p | Out-Null; $p }
+function Ler-Receitas {
+  $r = @{}; if (-not (Test-Path $CfgReceitas)) { return $r }
+  foreach ($x in @((Get-Content $CfgReceitas -Raw -Encoding UTF8 | ConvertFrom-Json).receitas)) { if ($x.nome -and $x.programa) { $r[$x.nome] = $x } }
+  $r
+}
+function Para-Drive($p) {   # caminho local -> "drive:<relativo>": o mesmo arquivo em qualquer maquina com o Drive
+  $raiz = Raiz-Drive; if (-not $raiz) { throw 'Google Drive para computador não encontrado nesta máquina.' }
+  $full = [IO.Path]::GetFullPath($p)
+  if (-not $full.StartsWith($raiz + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "O arquivo precisa estar dentro do Google Drive ($raiz): $full" }
+  'drive:' + $full.Substring($raiz.Length + 1)
+}
+function De-Drive($d) {   # "drive:<relativo>" -> caminho desta maquina; recusa o que sair do Drive
+  if ("$d" -notlike 'drive:*') { throw "Caminho inválido na tarefa: $d" }
+  $raiz = Raiz-Drive; if (-not $raiz) { throw 'Sem Google Drive nesta máquina.' }
+  $full = [IO.Path]::GetFullPath((Join-Path $raiz "$d".Substring(6)))
+  if (-not $full.StartsWith($raiz + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "Caminho fora do Drive recusado: $d" }
+  $full
+}
+function Pontuar-Maquina($est, $trab, [string]$tipo) {   # quanto trabalho a maquina rende AGORA
+  $pot = if ($est) { $est.potencia } else { $null }
+  $base = if ($tipo -eq 'video' -and $pot -and $pot.video_qsv_fps) { 1000 * [double]$pot.video_qsv_fps } elseif ($pot -and $pot.cpu_todas) { [double]$pot.cpu_todas } else { 1 }   # sem benchmark: ultima opcao
+  $livre = [math]::Max(0.05, 1 - [double]$trab.cpu_pct / 100)
+  if ($est -and $est.na_tomada -eq $false) { $base *= 0.5 }   # na bateria rende menos e gasta a bateria
+  if ($trab.rodando) { $livre *= 0.25 }                         # ja esta com uma tarefa
+  [math]::Round($base * $livre, 1)
+}
+function Ler-Trabalhadores {   # trabalhadores vivos: batimento proprio a cada 10 s
+  @(Get-ChildItem -LiteralPath (Pasta-Fila 'trabalhadores') -Filter *.json | ForEach-Object { try { Get-Content $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} } |
+    Where-Object { $_ -and ((Get-Date) - [datetime]$_.visto).TotalSeconds -lt 90 })
+}
+function Escolher-Maquina($tarefa, $trabs, $estados) {
+  $aptos = @($trabs | Where-Object { $tarefa.receita -in @($_.receitas) -and (-not $tarefa.maquina -or $_.maquina -eq $tarefa.maquina) })
+  if (-not $aptos) { return $null }
+  ($aptos | Sort-Object @{ e = { $t = $_; -(Pontuar-Maquina ($estados | Where-Object maquina -eq $t.maquina | Select-Object -First 1) $t $tarefa.tipo) } }, maquina | Select-Object -First 1).maquina
+}
+function Gravar-Json($obj, $arq) { $tmp = "$arq.$PID.tmp"; [IO.File]::WriteAllText($tmp, ($obj | ConvertTo-Json -Depth 5 -Compress), (New-Object Text.UTF8Encoding $false)); Move-Item -LiteralPath $tmp -Destination $arq -Force }
+function Cpu-Agora { [int]((Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average).Average) }
+function Sinal-Trabalhador($receitas, $rodando = $null) {
+  Gravar-Json ([ordered]@{ maquina = $Me; visto = (Get-Date).ToString('s'); receitas = @($receitas.Keys | Sort-Object); cpu_pct = (Cpu-Agora); rodando = $rodando }) (Join-Path (Pasta-Fila 'trabalhadores') "$Me.json")
+}
+function Enviar-Tarefa([string]$receita, [string]$entrada, [string]$saida, [string]$maquina) {
+  if (-not (Test-Path -LiteralPath $entrada)) { throw "Arquivo de entrada não existe: $entrada" }
+  $r = (Ler-Receitas)[$receita]
+  if (-not $saida) {   # padrao: ao lado da entrada, com o nome da receita
+    $ext = if ($r -and $r.extensao) { $r.extensao } else { [IO.Path]::GetExtension($entrada) }
+    $saida = Join-Path (Split-Path $entrada) ([IO.Path]::GetFileNameWithoutExtension($entrada) + ".$receita$ext")
+  }
+  $id = (Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 4)
+  $t = [ordered]@{ id = $id; receita = $receita; tipo = $(if ($r -and $r.tipo) { $r.tipo } else { 'cpu' }); arquivos = [ordered]@{ entrada = (Para-Drive $entrada); saida = (Para-Drive $saida) }
+                   maquina = $(if ($maquina) { $maquina } else { $null }); por = $Me; criado = (Get-Date).ToString('s') }
+  Gravar-Json $t (Join-Path (Pasta-Fila 'pendente') "$id.json")
+  $quem = Escolher-Maquina ([pscustomobject]$t) (Ler-Trabalhadores) (Ler-Estados)
+  [pscustomobject]@{ id = $id; quem = $quem; saida = $saida }
+}
+function Executar-Tarefa($t, $arqRod, $receitas) {
+  $r = $receitas[$t.receita]; $ini = Get-Date; $codigo = -1; $erro = $null
+  $t | Add-Member -Force -NotePropertyName maquina_exec -NotePropertyValue $Me
+  $t | Add-Member -Force -NotePropertyName inicio -NotePropertyValue $ini.ToString('s')
+  Gravar-Json $t $arqRod; Sinal-Trabalhador $receitas $t.id
+  $log = [IO.Path]::ChangeExtension($arqRod, '.log')
+  try {
+    $vals = @{}; foreach ($p in $t.arquivos.PSObject.Properties) { $vals[$p.Name] = De-Drive $p.Value }
+    if (-not (Test-Path -LiteralPath $vals.entrada)) { throw "a entrada ainda não chegou nesta máquina pelo Drive: $($vals.entrada)" }
+    if ($vals.saida) { New-Item -ItemType Directory -Force (Split-Path $vals.saida) | Out-Null }
+    $argv = @(foreach ($a in @($r.argumentos)) { $x = "$a"; foreach ($k in $vals.Keys) { $x = $x.Replace("{$k}", $vals[$k]) }; if ($x -match '\{\w+\}') { throw "a receita usa $($Matches[0]), que a tarefa não tem" }; $x })
+    $prog = (Get-Command $r.programa -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    $linha = ($argv | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }) -join ' '   # cada argumento entre aspas: nada vira comando
+    $p = Start-Process -FilePath $prog -ArgumentList $linha -WindowStyle Hidden -PassThru -RedirectStandardError $log -RedirectStandardOutput "$log.out"
+    $null = $p.Handle; try { $p.PriorityClass = 'BelowNormal' } catch {}   # a maquina segue usavel enquanto trabalha
+    $limite = $ini.AddMinutes($(if ($r.tempo_max_min) { [int]$r.tempo_max_min } else { 180 }))
+    while (-not $p.HasExited) {
+      if ((Get-Date) -gt $limite) { try { $p.Kill() } catch {}; throw "passou do tempo máximo da receita ($([int]($limite - $ini).TotalMinutes) min)" }
+      Start-Sleep -Seconds 5; Sinal-Trabalhador $receitas $t.id
+    }
+    $p.WaitForExit(); $codigo = $p.ExitCode
+    if ($codigo -ne 0) { $erro = "o programa saiu com código $codigo (veja o .log)" }
+    elseif ($vals.saida -and -not (Test-Path -LiteralPath $vals.saida)) { $erro = 'o programa terminou mas não gerou a saída' }
+  } catch { $erro = $_.Exception.Message }
+  $fim = Get-Date; $dur = [int]($fim - $ini).TotalSeconds
+  foreach ($kv in @(@('fim', $fim.ToString('s')), @('duracao_s', $dur), @('codigo', $codigo), @('erro', $erro))) { $t | Add-Member -Force -NotePropertyName $kv[0] -NotePropertyValue $kv[1] }
+  $destino = Pasta-Fila $(if ($erro) { 'falhou' } else { 'feito' })
+  Gravar-Json $t (Join-Path $destino "$($t.id).json"); Remove-Item -LiteralPath $arqRod -ErrorAction SilentlyContinue
+  foreach ($l in @($log, "$log.out")) { if (Test-Path -LiteralPath $l) { Move-Item -LiteralPath $l -Destination $destino -Force -ErrorAction SilentlyContinue } }
+  $cfg = Config-Alertas
+  if ($cfg) {
+    $nome = Split-Path ("$($t.arquivos.entrada)".Substring(6)) -Leaf; $tempo = if ($dur -ge 60) { "$([int]($dur / 60))min$('{0:00}' -f ($dur % 60))s" } else { "${dur}s" }
+    if ($erro) { [void](Enviar-Celular $cfg "Fila: $($t.receita) falhou em $Me" "$nome · $erro" 4 @('x')) }
+    else { [void](Enviar-Celular $cfg "Fila: $($t.receita) pronto em $Me ($tempo)" "$nome → $(Split-Path ("$($t.arquivos.saida)".Substring(6)) -Leaf)" 3 @('white_check_mark')) }
+  }
+  Sinal-Trabalhador $receitas
+  -not $erro
+}
+function Trabalhador {
+  $mtx = New-Object Threading.Mutex($false, 'Local\MotorDuploTrabalhador'); $dono = $false
+  try { $dono = $mtx.WaitOne(0) } catch [Threading.AbandonedMutexException] { $dono = $true }
+  if (-not $dono) { Write-Host 'Já existe um trabalhador rodando nesta máquina.'; return }
+  $receitas = Ler-Receitas
+  if (-not $receitas.Count) { Write-Host "Nenhuma receita em $CfgReceitas. Copie motor-receitas.exemplo.json para motor-receitas.json e ajuste."; return }
+  Write-Host "Trabalhador $Me no ar · receitas: $(@($receitas.Keys) -join ', ') · Ctrl+C para parar"
+  while ($true) {
+    try {
+      $receitas = Ler-Receitas; Sinal-Trabalhador $receitas
+      $trabs = Ler-Trabalhadores; $estados = Ler-Estados
+      foreach ($a in @(Get-ChildItem -LiteralPath (Pasta-Fila 'pendente') -Filter *.json | Sort-Object Name)) {
+        $t = try { Get-Content $a.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $null }
+        if (-not $t -or -not $receitas.ContainsKey($t.receita)) { continue }
+        if ($t.maquina -and $t.maquina -ne $Me) { continue }
+        $dono = Escolher-Maquina $t $trabs $estados
+        $velha = ((Get-Date) - [datetime]$t.criado).TotalSeconds -gt 180   # a escolhida nao pegou: quem puder pega
+        if ($dono -ne $Me -and -not $velha) { continue }
+        $rod = Join-Path (Pasta-Fila 'rodando') $a.Name
+        try { Move-Item -LiteralPath $a.FullName -Destination $rod -ErrorAction Stop } catch { continue }   # outra maquina pegou antes
+        Write-Host "$(Get-Date -Format HH:mm:ss) pegou $($t.id) ($($t.receita))"
+        $ok = Executar-Tarefa $t $rod $receitas
+        Write-Host "$(Get-Date -Format HH:mm:ss) $(if ($ok) { 'concluiu' } else { 'FALHOU' }) $($t.id)"
+        break   # uma por vez; rele a fila e os estados
+      }
+    } catch { Write-Host "erro no ciclo: $($_.Exception.Message)" }
+    Start-Sleep -Seconds 10
+  }
+}
+function Ler-Fila {   # resumo para o painel (cache de 5 s: e uma listagem de pasta no Drive)
+  if ($script:FILA_CACHE -and ((Get-Date) - $script:FILA_EM).TotalSeconds -lt 5) { return $script:FILA_CACHE }
+  $ler = { param($s) @(Get-ChildItem -LiteralPath (Pasta-Fila $s) -Filter *.json | Sort-Object Name | ForEach-Object { try { Get-Content $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }) }
+  $script:FILA_CACHE = [pscustomobject]@{ pend = (& $ler 'pendente'); rod = (& $ler 'rodando'); fim = @(@(& $ler 'feito') + @(& $ler 'falhou') | Sort-Object fim | Select-Object -Last 3); trabs = (Ler-Trabalhadores) }
+  $script:FILA_EM = Get-Date; $script:FILA_CACHE
+}
+
+# ===================== ALERTAS DA IA (a IA travada ou esperando voce) =====================
+# Lidos da sessao mais recente do Claude Code. Desligavel com "ia": false no motor-alertas.json.
+function Alertas-IA {
+  $a = [ordered]@{}
+  $cfg = Config-Alertas; if (-not $cfg -or $cfg.ia -eq $false) { return $a }
+  try { $c = Ler-Cerebro } catch { return $a }
+  $s = @($c.sessoes | Where-Object { $_.nos })[0]; if (-not $s -or -not $s.ultt) { return $a }
+  $parado = ((Get-Date) - [datetime]$s.ultt).TotalMinutes; $tit = Corta $s.titulo 50
+  $ev = @($s.eventos | Select-Object -Last 12); $nErr = @($ev | Where-Object k -eq 'erro').Count
+  if ($nErr -ge 3 -and $parado -lt 15) { $a['ia-loop'] = @(4, "${Me}: a IA pode estar em loop", "$nErr erros nos últimos $($ev.Count) passos · $tit", @('robot', 'warning'), $false) }
+  if ($parado -ge 240) { return $a }
+  if ($s.ultk -eq 'ferramenta' -and $parado -ge 5) {   # pediu uma ferramenta e nao veio resultado: permissao pendente ou comando longo
+    $a['ia-parada'] = @(4, "${Me}: a IA está parada há $([int]$parado) min", "Pediu uma ferramenta e não seguiu: deve estar esperando sua permissão (ou rodando um comando longo) · $tit", @('robot', 'raised_hand'), $true)
+  } elseif ($s.ultk -eq 'texto' -and $parado -ge 5) {
+    $a['ia-resposta'] = @(3, "${Me}: a IA terminou e espera você", "Parada há $([int]$parado) min · $tit", @('robot', 'speech_balloon'), $true)
+  }
+  $a
+}
+
 if ($Resumo) {
   $cfg = Config-Alertas
   if (-not $cfg) { Write-Host 'Alertas desligados: falta motor-alertas.json.'; exit 1 }
@@ -763,6 +930,21 @@ if ($Avisar) {
   if (Enviar-Celular $cfg "${Me}: $Avisar" "Aviso manual · $(Get-Date -Format 'dd/MM HH:mm')" $Prioridade @('bell')) { Write-Host 'Aviso enviado.'; exit 0 } else { Write-Host 'Falhou o envio (sem internet?).'; exit 1 }
 }
 
+if ($Trabalhador) { Trabalhador; exit 0 }
+if ($Enviar) {
+  try { $r = Enviar-Tarefa $Enviar $Entrada $Saida $Maquina } catch { Write-Host "Não entrou na fila: $($_.Exception.Message)"; exit 1 }
+  Write-Host "Tarefa $($r.id) na fila · saída: $($r.saida)"
+  Write-Host $(if ($r.quem) { "Quem pega agora: $($r.quem)" } else { 'Nenhum trabalhador com essa receita está no ar agora: a tarefa espera na fila.' })
+  exit 0
+}
+if ($Fila) {
+  $f = Ler-Fila
+  Write-Host "TRABALHADORES: $(if ($f.trabs) { ($f.trabs | ForEach-Object { "$($_.maquina) (CPU $($_.cpu_pct)%$(if ($_.rodando) { ', ocupado' }))" }) -join ' · ' } else { 'nenhum no ar' })"
+  Write-Host "PENDENTES ($(@($f.pend).Count)):"; $f.pend | ForEach-Object { Write-Host "  $($_.id)  $($_.receita)  $("$($_.arquivos.entrada)".Substring(6))" }
+  Write-Host "RODANDO ($(@($f.rod).Count)):";   $f.rod  | ForEach-Object { Write-Host "  $($_.id)  $($_.receita)  em $($_.maquina_exec) desde $($_.inicio)" }
+  Write-Host 'ÚLTIMAS:';                        $f.fim  | ForEach-Object { Write-Host "  $($_.id)  $($_.receita)  $(if ($_.erro) { 'FALHOU: ' + $_.erro } else { 'ok' })  $($_.maquina_exec)  $($_.duracao_s)s" }
+  exit 0
+}
 if ($Batimento) {
   $novo = Gravar-Batimento -Forcar:$Forcar
   if ($novo) { Processar-Alertas $novo }
@@ -1409,9 +1591,14 @@ function Painel-Eventos($slots, $w, [int]$altura) {
   Caixa (Txt ' EVENTOS ' "$($TH.valor)!") $w $it $TH.fraco 'LINHA DO TEMPO' "$BG/$($TH.mag)!" '' $altura
 }
 function Painel-Fila($w) {
-  $it = New-Object System.Collections.ArrayList
-  $a = NovaLinha; Seg $a '▸ ' $TH.ambar; Seg $a 'ainda não ligada · divisão pela potência já pronta' $TH.apagado; [void]$it.Add($a)
-  Caixa (Txt ' FILA DE TAREFAS ' "$($TH.valor)!") $w $it $TH.fraco 'FASE 2' "$BG/$($TH.ambar)!"
+  $it = New-Object System.Collections.ArrayList; $f = $null; try { $f = Ler-Fila } catch {}
+  $a = NovaLinha
+  if (-not $f -or -not $f.trabs) { Seg $a '▸ ' $TH.ambar; Seg $a 'nenhum trabalhador no ar · motor.ps1 -Trabalhador' $TH.apagado }
+  else { Seg $a '▸ ' $TH.verde; Seg $a ((@($f.trabs | ForEach-Object { $_.maquina + $(if ($_.rodando) { '●' } else { '' }) }) -join ' · ')) $TH.texto; Seg $a "   $(@($f.pend).Count) na fila" $TH.label }
+  [void]$it.Add($a)
+  foreach ($t in @(@($f.rod) | Select-Object -First 1)) { if (-not $t) { continue }; $b = NovaLinha; Seg $b '▶ ' $TH.ciano; Seg $b (Corta "$($t.receita) $(Split-Path ("$($t.arquivos.entrada)".Substring(6)) -Leaf)" ($w - 22)) $TH.valor; Seg $b "  $($t.maquina_exec)" $TH.label; [void]$it.Add($b) }
+  foreach ($t in @(@($f.fim) | Select-Object -Last 1)) { if (-not $t) { continue }; $b = NovaLinha; Seg $b $(if ($t.erro) { '✖ ' } else { '✔ ' }) $(if ($t.erro) { $TH.verm } else { $TH.verde }); Seg $b (Corta "$($t.receita) $(Split-Path ("$($t.arquivos.entrada)".Substring(6)) -Leaf)" ($w - 24)) $TH.texto; Seg $b "  $($t.maquina_exec) $($t.duracao_s)s" $TH.label; [void]$it.Add($b) }
+  Caixa (Txt ' FILA DE TAREFAS ' "$($TH.valor)!") $w $it $TH.fraco 'FASE 2' "$BG/$($TH.ciano)!"
 }
 
 # ===================== CABECALHO =====================
@@ -1487,7 +1674,7 @@ function Montar-Quadro($slots, $Wt, $Ht) {
   $cw = [int][math]::Floor(($area - 2 * ($cols - 1)) / $cols)
   $nLin = [math]::Ceiling($nB / $cols)
   $base = 15; foreach ($s in $big) { $base = [math]::Max($base, (Base-Cartao $s.m)) }
-  $hLado = ($slots.Count + 2) + 7 + 3 + 5   # frota + cluster + fila + eventos minimo
+  $hLado = ($slots.Count + 2) + 7 + 5 + 5   # frota + cluster + fila (ate 3 linhas) + eventos minimo
 
   # escolhe cabecalho e altura do grafico que cabem na janela
   # prioridade: cartao + CEREBRO (com banner, depois sem) e so entao cartao sozinho

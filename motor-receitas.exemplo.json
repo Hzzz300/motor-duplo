@@ -1,0 +1,41 @@
+{
+  "_leia": "Copie para motor-receitas.json (fica fora do git) em cada máquina que deve trabalhar. Só estas receitas rodam: uma tarefa na fila diz apenas o nome da receita e os arquivos. {entrada} e {saida} viram caminhos dentro do Google Drive desta máquina. tipo 'video' usa a potência de vídeo do benchmark para escolher a máquina; 'cpu' usa a de CPU.",
+  "receitas": [
+    {
+      "nome": "h264",
+      "descricao": "Recomprime um vídeo em H.264 (CRF 20) com áudio AAC: bom para entregar ou subir.",
+      "tipo": "video",
+      "extensao": ".mp4",
+      "programa": "ffmpeg",
+      "argumentos": ["-y", "-hide_banner", "-i", "{entrada}", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "{saida}"],
+      "tempo_max_min": 180
+    },
+    {
+      "nome": "h264-qsv",
+      "descricao": "O mesmo, na GPU Intel (Quick Sync): bem mais rápido em máquinas com Intel integrada.",
+      "tipo": "video",
+      "extensao": ".mp4",
+      "programa": "ffmpeg",
+      "argumentos": ["-y", "-hide_banner", "-hwaccel", "qsv", "-i", "{entrada}", "-c:v", "h264_qsv", "-global_quality", "22", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "{saida}"],
+      "tempo_max_min": 120
+    },
+    {
+      "nome": "vertical",
+      "descricao": "Corta para 1080x1920 (Reels/Shorts) a partir do centro.",
+      "tipo": "video",
+      "extensao": ".mp4",
+      "programa": "ffmpeg",
+      "argumentos": ["-y", "-hide_banner", "-i", "{entrada}", "-vf", "scale=-2:1920,crop=1080:1920", "-c:v", "libx264", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "{saida}"],
+      "tempo_max_min": 180
+    },
+    {
+      "nome": "audio-mp3",
+      "descricao": "Extrai o áudio em MP3 192 kbps.",
+      "tipo": "cpu",
+      "extensao": ".mp3",
+      "programa": "ffmpeg",
+      "argumentos": ["-y", "-hide_banner", "-i", "{entrada}", "-vn", "-b:a", "192k", "{saida}"],
+      "tempo_max_min": 30
+    }
+  ]
+}
