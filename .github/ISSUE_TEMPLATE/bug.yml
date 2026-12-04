@@ -1,0 +1,36 @@
+name: Bug
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: oque
+    attributes:
+      label: O que aconteceu
+      description: O que você viu e o que esperava ver.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      placeholder: "1. Abrir o painel com ...\n2. Apertar ...\n3. Ver o erro"
+    validations:
+      required: true
+  - type: dropdown
+    id: parte
+    attributes:
+      label: Onde
+      options: [Painel no terminal (motor.ps1), Cérebro (cerebro.html), Alertas no celular, Outro]
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Ambiente
+      placeholder: "Windows 11, PowerShell 7.5, Edge 131, versão v7.1.0"
+  - type: textarea
+    id: saida
+    attributes:
+      label: Saída ou captura de tela
+      description: "Dica: `.\motor.ps1 -UmaVez -Largura 190 -Altura 44` gera um quadro para colar aqui. Confira se não aparece nenhum dado pessoal."
+      render: text

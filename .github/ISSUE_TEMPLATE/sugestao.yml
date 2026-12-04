@@ -1,0 +1,21 @@
+name: Sugestão
+description: Uma ideia de função ou melhoria
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual problema isso resolve
+    validations:
+      required: true
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Como seria
+    validations:
+      required: true
+  - type: textarea
+    id: dados
+    attributes:
+      label: De onde vêm os dados
+      description: O projeto só mostra informação que pode ser medida. De qual fonte real esse dado sairia?
