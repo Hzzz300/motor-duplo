@@ -3,6 +3,17 @@
 Todas as mudanças relevantes deste projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [6.1.0] - 2026-12-03
+### Adicionado
+- Layout para celular e janelas estreitas:
+  - tudo em coluna, com rolagem vertical;
+  - mapa ocupando 62% da altura da tela;
+  - menu só com ícones;
+  - perguntas em faixa rolável na horizontal;
+  - detalhes e eventos visíveis.
+- Toque: tocar num nó ou num núcleo seleciona direto, sem precisar de "passar o mouse por cima". Arrastar move o mapa.
+- Botões **+** e **−** de zoom no mapa, úteis onde não há roda do mouse.
+
 ## [6.0.0] - 2026-12-03
 ### Adicionado
 - Menu de navegação:
