@@ -31,12 +31,15 @@ Describe 'motor.ps1' {
         $txt | Should -Not -Match 'ntfy\.sh/[A-Za-z0-9_-]{6,}'
     }
 
-    It 'desenha um quadro sem exceção e na altura pedida (<_>)' -ForEach @('pwsh', 'powershell') {
+    It 'desenha um quadro sem exceção e sem passar da altura pedida (<_>)' -ForEach @('pwsh', 'powershell') {
         if ($_ -notin $Shells) { Set-ItResult -Skipped -Because "$_ não está instalado"; return }
         $saida = & $_ -NoProfile -ExecutionPolicy Bypass -File $Motor -UmaVez -Largura 160 -Altura 40 2>&1 | Out-String
         $saida | Should -Not -Match 'Exception'
         $saida | Should -Match 'MOTOR DUPLO'
-        @($saida -split "`n").Count | Should -BeGreaterOrEqual 40
+        # a altura do conteudo depende das maquinas e sessoes encontradas (no CI nao ha nenhuma); o limite e a janela
+        $n = @($saida.TrimEnd() -split "`n").Count
+        $n | Should -BeGreaterOrEqual 10
+        $n | Should -BeLessOrEqual 40
     }
 }
 
