@@ -67,5 +67,6 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Painel NOC no terminal com várias máquinas: CPU, RAM, discos e status online/offline.
 - Batimento de cada máquina gravado no Google Drive.
 
+[6.1.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v6.1.0
 [6.0.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v6.0.0
 [5.0.0]: https://github.com/Hzzz300/motor-duplo/releases/tag/v5.0.0

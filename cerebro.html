@@ -116,6 +116,43 @@
   #dica { position:fixed; z-index:60; pointer-events:none; display:none; background:rgba(14,10,24,.96); border:1px solid var(--linha); padding:7px 10px; font-size:12px; max-width:360px; }
   #dica b { color:var(--branco); } #dica div { color:var(--lab); }
 
+  .zoom { position:absolute; right:6px; bottom:22px; display:flex; flex-direction:column; gap:4px; z-index:2; }
+  .zoom button { width:30px; height:30px; padding:0; font-size:15px; background:rgba(7,5,13,.75); }
+  .grafo { touch-action:none; }
+  #menu .ic { display:none; }
+
+  /* celular e janela estreita: tudo em coluna, rolagem vertical, mapa grande */
+  @media (max-width: 760px) {
+    html, body { overflow:auto; height:auto; }
+    #app { height:auto; min-height:100%; padding:8px; gap:6px; }
+    header { flex-wrap:wrap; gap:8px; }
+    .reator { width:34px; height:34px; }
+    .titulo h1 { font-size:13px; letter-spacing:.2em; }
+    .titulo div { display:none; }
+    .relogio b { font-size:16px; } .relogio div { font-size:9.5px; }
+    .frota { order:3; width:100%; margin-left:0; gap:5px; }
+    .chip { font-size:10px; padding:2px 7px; }
+    #menu { gap:4px; padding:4px; }
+    #menu button { padding:5px 8px; font-size:13px; }
+    #menu .tx { display:none; } #menu .ic { display:inline; }
+    #menu .esp { display:none; }
+    #trilha { order:9; width:100%; margin:2px 0 0; font-size:10.5px; overflow-x:auto; }
+    main { display:block; }
+    .maq, .maq.largo { display:flex; flex-direction:column; gap:7px; padding:8px; margin-bottom:10px; }
+    .topo { flex-wrap:wrap; } .topo .desc { width:100%; order:3; }
+    .hud { grid-template-columns:repeat(2, 50px) 1fr; } .anel { width:50px; height:50px; }
+    .agora { flex-wrap:wrap; white-space:normal; gap:4px 12px; }
+    .palco { height:62vh; min-height:340px; flex:none; border:1px solid var(--linha); }
+    .turnos { overflow-x:auto; height:50px; } .tn { flex:0 0 120px; }
+    .voz { -webkit-line-clamp:3; }
+    .lado, .maq.largo .lado { border:none; padding:0; overflow:visible; }
+    .maq .det, .maq:not(.largo) .det { display:block; max-height:48vh; border-top:1px solid var(--linha); padding-top:5px; }
+    .feed, .maq .lado .feed { max-height:46vh; overflow:auto; }
+    .ev { grid-template-columns:52px 14px 1fr; } .ev span:nth-child(3) { display:none; }
+    footer .nota { display:none; }
+    #ajuda .cx { padding:12px; } #ajuda .lgx { grid-template-columns:1fr; }
+  }
+
   /* ajuda */
   #ajuda { position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background:rgba(4,2,8,.72); }
   #ajuda.aberta { display:flex; }
@@ -143,16 +180,16 @@
     <div class="relogio"><b id="hora">--:--:--</b><div id="data">aguardando dados</div></div>
   </header>
   <nav id="menu" aria-label="menu">
-    <button id="b-inicio" title="Volta à visão inicial: limpa seleção, pergunta, foco, busca, filtros e zoom (tecla H)">⌂ INÍCIO</button>
-    <button id="b-voltar" title="Volta um passo (Backspace ou Esc)">← VOLTAR</button>
+    <button id="b-inicio" title="Volta à visão inicial: limpa seleção, pergunta, foco, busca, filtros e zoom (tecla H)">⌂<span class="tx"> INÍCIO</span><span class="ic"> Início</span></button>
+    <button id="b-voltar" title="Volta um passo (Backspace ou Esc)">←<span class="tx"> VOLTAR</span></button>
     <div id="trilha"></div>
     <span class="esp"></span>
-    <button id="b-pausa" title="Congela os dados na tela para ler com calma (Espaço)">❚❚ PAUSAR</button>
-    <button id="b-gira" class="on" title="Liga ou desliga o giro das órbitas (G)">⟲ ÓRBITAS</button>
-    <button id="b-replay" title="Replay passo a passo da pergunta atual (R)">▶ REPLAY</button>
-    <button id="b-cent" title="Recentraliza o mapa e o zoom (C ou duplo clique)">⌖ CENTRALIZAR</button>
-    <button id="b-tela" title="Tela cheia (F)">⛶ TELA CHEIA</button>
-    <button id="b-ajuda" title="Atalhos e legenda (?)">? AJUDA</button>
+    <button id="b-pausa" title="Congela os dados na tela para ler com calma (Espaço)">❚❚<span class="tx"> PAUSAR</span></button>
+    <button id="b-gira" class="on" title="Liga ou desliga o giro das órbitas (G)">⟲<span class="tx"> ÓRBITAS</span></button>
+    <button id="b-replay" title="Replay passo a passo da pergunta atual (R)">▶<span class="tx"> REPLAY</span></button>
+    <button id="b-cent" title="Recentraliza o mapa e o zoom (C ou duplo clique)">⌖<span class="tx"> CENTRALIZAR</span></button>
+    <button id="b-tela" title="Tela cheia (F)">⛶<span class="tx"> TELA CHEIA</span></button>
+    <button id="b-ajuda" title="Atalhos e legenda (?)">?<span class="tx"> AJUDA</span></button>
   </nav>
   <div id="aviso"></div>
   <main id="grade"></main>
@@ -262,7 +299,7 @@ function criaPainel(m) {
       <div class="ctx"><div class="l"><span>TOKENS NA JANELA DE CONTEXTO</span><span class="mod"></span></div><div class="v">—</div><canvas class="spark" height="48"></canvas></div></div>
     <div class="sessao"><div class="t"></div><div class="p"></div></div>
     <div class="agora"></div>
-    <div class="palco"><canvas class="grafo"></canvas><div class="dicas"></div></div>
+    <div class="palco"><canvas class="grafo"></canvas><div class="zoom"><button class="zm" data-z="1.3" title="aproximar">+</button><button class="zm" data-z="0.77" title="afastar">−</button></div><div class="dicas"></div></div>
     <div class="turnos"></div>
     <div class="voz"></div>
     <div class="lado"><div class="det"></div><input class="busca" placeholder="filtrar eventos (arquivo, comando, erro…)   tecla /" spellcheck="false"><div class="feed"></div></div>`;
@@ -271,7 +308,7 @@ function criaPainel(m) {
               vozTxt:'', vozAlvo:'', vozK:'', vw:{s:1, x:0, y:0}, sel:null, turno:null, foco:null, replay:null, q:'', T:[], evs:[] };
   P.cv = el.querySelector('.grafo'); P.cx = P.cv.getContext('2d');
   const mundo = e => { const r = P.cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; return { sx, sy, x:(sx - P.vw.x)/P.vw.s, y:(sy - P.vw.y)/P.vw.s }; };
-  P.cv.addEventListener('mousemove', e => {
+  P.cv.addEventListener('pointermove', e => {
     const p = mundo(e); P.mx = p.x; P.my = p.y; P.cliX = e.clientX; P.cliY = e.clientY;
     if (P.drag) {
       if (P.drag.no) { P.drag.no.x = p.x; P.drag.no.y = p.y; }
@@ -279,8 +316,8 @@ function criaPainel(m) {
       if (Math.abs(p.sx - P.drag.sx) + Math.abs(p.sy - P.drag.sy) > 3) P.drag.moveu = true;
     }
   });
-  P.cv.addEventListener('mousedown', e => { const p = mundo(e); P.drag = { no:P.hover && P.hover.d ? P.hover : null, sx:p.sx, sy:p.sy, vx:P.vw.x, vy:P.vw.y, moveu:false }; P.cv.classList.add('arrasta'); });
-  addEventListener('mouseup', () => {
+  P.cv.addEventListener('pointerdown', e => { const p = mundo(e); P.mx = p.x; P.my = p.y; P.cliX = e.clientX; P.cliY = e.clientY; P.hover = maisPerto(P, p.x, p.y, e.pointerType === 'touch' ? 30 : 16); P.drag = { no:P.hover && P.hover.d ? P.hover : null, sx:p.sx, sy:p.sy, vx:P.vw.x, vy:P.vw.y, moveu:false }; P.cv.classList.add('arrasta'); });
+  addEventListener('pointerup', () => {
     if (!P.drag) return;
     const d = P.drag; P.drag = null; P.cv.classList.remove('arrasta');
     if (!d.moveu) {   // clique
@@ -289,7 +326,9 @@ function criaPainel(m) {
       else if (P.sel) { P.sel = null; detalhe(P); feed(P); }
     }
   });
-  P.cv.addEventListener('mouseleave', () => { P.mx = null; P.hover = null; esconderDica(P); });
+  P.cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { P.mx = null; P.hover = null; esconderDica(P); } });
+  P.cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') setTimeout(() => { P.mx = null; P.hover = null; esconderDica(P); }, 0); });   // toque: sem 'passar por cima' depois do toque
+  el.querySelector('.zoom').addEventListener('click', ev => { const b = ev.target.closest('.zm'); if (!b) return; const w = P.cv.clientWidth/2, h = P.cv.clientHeight/2, x = (w - P.vw.x)/P.vw.s, y = (h - P.vw.y)/P.vw.s, s = Math.max(.4, Math.min(4, P.vw.s*(+b.dataset.z))); P.vw.x = w - x*s; P.vw.y = h - y*s; P.vw.s = s; trilha(); });
   P.cv.addEventListener('wheel', e => { e.preventDefault(); const p = mundo(e), k = Math.exp(-e.deltaY*.0012), s = Math.max(.4, Math.min(4, P.vw.s*k)); P.vw.x = p.sx - p.x*s; P.vw.y = p.sy - p.y*s; P.vw.s = s; }, { passive:false });
   P.cv.addEventListener('dblclick', () => { P.vw = {s:1, x:0, y:0}; });
   el.querySelector('.det').addEventListener('click', ev => cliqueDet(P, ev));
@@ -300,6 +339,12 @@ function criaPainel(m) {
   fd.addEventListener('mouseleave', () => P.realce = null);
   el.querySelector('.turnos').addEventListener('click', ev => { const d = ev.target.closest('.tn[data-i]'); if (!d) return; const i = +d.dataset.i; P.turno = P.turno === i ? null : i; P.replay = null; P.sel = null; atualizaUI(P); });
   return P;
+}
+function maisPerto(P, x, y, raio) {
+  let m = null, dm = raio/P.vw.s;
+  for (const n of P.nos.values()) { if (n.x === null || !visivel(n)) continue; const d = Math.hypot(x - n.x, y - n.y); if (d < dm) { dm = d; m = n; } }
+  for (const hb of P.hubs.values()) { const d = Math.hypot(x - hb.x, y - hb.y); if (d < Math.max(dm, hb.i ? 18 : 30)) { dm = d; m = hb; } }
+  return m;
 }
 function atualizaUI(P) { turnos(P); feed(P); detalhe(P); trilha(); }
 function seleciona(P, id) { P.sel = P.sel === id ? null : id; detalhe(P); feed(P); trilha(); }
@@ -350,7 +395,7 @@ $('#trilha').addEventListener('click', ev => {
   if (k === 'inicio') { for (const P of PAINEIS.values()) { P.sel = null; P.turno = null; P.foco = null; P.replay = null; atualizaUI(P); } }
   else for (const P of PAINEIS.values()) { if (k === 'foco') { P.turno = null; P.sel = null; } if (k === 'turno') P.sel = null; atualizaUI(P); }
 });
-function alternaPausa() { PAUSA = !PAUSA; const b = $('#b-pausa'); b.classList.toggle('on', PAUSA); b.textContent = PAUSA ? '▶ RETOMAR' : '❚❚ PAUSAR'; if (!PAUSA) render(); trilha(); }
+function alternaPausa() { PAUSA = !PAUSA; const b = $('#b-pausa'); b.classList.toggle('on', PAUSA); b.innerHTML = PAUSA ? '▶<span class="tx"> RETOMAR</span>' : '❚❚<span class="tx"> PAUSAR</span>'; if (!PAUSA) render(); trilha(); }
 function alternaGiro() { GIRA = !GIRA; $('#b-gira').classList.toggle('on', GIRA); }
 function replayAtual() { for (const P of PAINEIS.values()) { if (!P.T.length) continue; const i = P.turno != null ? P.turno : P.T.length - 1; P.turno = i; P.sel = null; atualizaUI(P); P.replay = { t:P.T[i], i:0, prox:performance.now(), vistos:new Set() }; break; } }
 function centraliza() { for (const P of PAINEIS.values()) P.vw = {s:1, x:0, y:0}; }
