@@ -11,7 +11,7 @@ jobs:
     name: PowerShell 5.1 e 7 · análise · testes
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Sintaxe no Windows PowerShell 5.1
         shell: powershell
@@ -41,7 +41,7 @@ jobs:
     name: JavaScript da página
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -63,7 +63,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}cerebro.html?demo
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: mkdir site && cp cerebro.html demo.js site/ && cp -r docs site/
       - uses: actions/upload-pages-artifact@v3
         with:
