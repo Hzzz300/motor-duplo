@@ -405,7 +405,7 @@ function Resumo-Sessao($st, $fi, [int]$nEv = 45) {
     nctx = @($fontes | Where-Object { $_.k -eq 'contexto' }).Count; nmem = @($fontes | Where-Object { $_.k -eq 'memoria' }).Count
     refs = @($fontes | Select-Object -First 8 | ForEach-Object { $_.k.Substring(0, 1) + ':' + $_.r })
     passos = @($st.ev | Select-Object -Last 24 | ForEach-Object { [pscustomobject]@{ t = $_.t.Substring(11); k = $_.k; x = $_.x } })
-    nos = @(@($fontes | Select-Object -First 14) + @($nos | Where-Object { $_.k -notin 'contexto', 'memoria' } | Sort-Object ult -Descending | Select-Object -First 60) | Select-Object id, k, r, d, n, e, ini, ult)   # fontes sempre aparecem
+    nos = @(@($fontes | Select-Object -First 14) + @($nos | Where-Object { $_.k -notin 'contexto', 'memoria' } | Sort-Object ult -Descending | Select-Object -First $(if ($nEv -ge 180) { 110 } else { 60 })) | Select-Object id, k, r, d, n, e, ini, ult)   # fontes sempre aparecem
     eventos = @($st.ev | Select-Object -Last $nEv | Select-Object t, k, x, no)
     ctxhist = @($st.hist | Select-Object -Last 60)
     uso = @($st.uso | Select-Object -Last ([math]::Max(40, $nEv * 2)))
@@ -487,7 +487,7 @@ function Ler-Cerebro([switch]$SoSeMudou) {
   $sess = @(); $k = 0
   foreach ($a in $arqs) {
     $ativa = ($k -eq 0) -or (((Get-Date) - $a.LastWriteTime).TotalMinutes -lt 30)
-    if ($ativa -and $k -lt 3) { $sess += Ler-Sessao $a.FullName $(if ($k -eq 0) { 180 } else { 40 }) }   # principal: historico maior (linha do tempo por pergunta)
+    if ($ativa -and $k -lt 3) { $sess += Ler-Sessao $a.FullName $(if ($k -eq 0) { 400 } else { 40 }) }   # principal: historico maior (linha do tempo da sessao na pagina)
     else { $sess += [pscustomobject]@{ titulo = (Titulo-Rapido $a); ultima = $a.LastWriteTime.ToString('s') } }
     $k++
   }

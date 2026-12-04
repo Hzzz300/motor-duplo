@@ -79,7 +79,7 @@
   .palco { grid-area:grafo; position:relative; min-height:0; }
   .grafo { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; }
   .grafo.arrasta { cursor:grabbing; } .grafo.mao { cursor:pointer; }
-  .dicas { position:absolute; left:6px; bottom:4px; color:var(--dim); font-size:10px; pointer-events:none; }
+  .dicas { position:absolute; left:6px; bottom:38px; color:var(--dim); font-size:10px; pointer-events:none; }
   .turnos { grid-area:turnos; display:flex; gap:3px; height:46px; align-items:stretch; overflow:hidden; }
   .tn { flex:1 1 0; min-width:26px; max-width:180px; border:1px solid var(--linha); padding:3px 5px; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; background:rgba(7,5,13,.5); overflow:hidden; }
   .tn:hover { border-color:var(--lab); } .tn.sel { border-color:var(--c); background:color-mix(in srgb, var(--c) 16%, transparent); }
@@ -116,7 +116,7 @@
   #dica { position:fixed; z-index:60; pointer-events:none; display:none; background:rgba(14,10,24,.96); border:1px solid var(--linha); padding:7px 10px; font-size:12px; max-width:360px; }
   #dica b { color:var(--branco); } #dica div { color:var(--lab); }
 
-  .zoom { position:absolute; right:6px; bottom:22px; display:flex; flex-direction:column; gap:4px; z-index:2; }
+  .zoom { position:absolute; right:6px; bottom:40px; display:flex; flex-direction:column; gap:4px; z-index:2; }
   .zoom button { width:30px; height:30px; padding:0; font-size:15px; background:rgba(7,5,13,.75); }
   .grafo { touch-action:none; }
   #menu .ic { display:none; }
@@ -152,6 +152,18 @@
     footer .nota { display:none; }
     #ajuda .cx { padding:12px; } #ajuda .lgx { grid-template-columns:1fr; }
   }
+
+  /* linha do tempo */
+  .tempo { position:absolute; left:6px; right:6px; bottom:4px; display:flex; align-items:center; gap:6px; z-index:2; font-size:10.5px; color:var(--lab); background:rgba(7,5,13,.78); border:1px solid var(--linha); padding:3px 6px; }
+  .tempo.on { border-color:var(--c); box-shadow:0 0 12px color-mix(in srgb, var(--c) 30%, transparent); }
+  .tempo button, .tempo select { padding:2px 8px; font-size:11px; background:rgba(7,5,13,.85); color:var(--txt); border:1px solid var(--linha); font-family:inherit; cursor:pointer; }
+  .tempo .tl-trilho { position:relative; flex:1; height:22px; min-width:60px; }
+  .tempo .tl-marcas { position:absolute; inset:0; pointer-events:none; }
+  .tempo .tl-marcas i { position:absolute; top:4px; width:1px; height:14px; opacity:.75; }
+  .tempo input[type=range] { position:absolute; inset:0; width:100%; height:100%; margin:0; background:transparent; accent-color:var(--c); cursor:pointer; }
+  .tempo .tl-rot { min-width:170px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .tempo .tl-rot b { color:var(--branco); font-weight:400; }
+  .tempo .tl-vivo { display:none; color:#FF4D6D; } .tempo.on .tl-vivo { display:inline-block; }
+  @media (max-width: 760px) { .tempo .tl-rot { min-width:0; max-width:96px; } .tempo select { display:none; } }
 
   /* ajuda */
   #ajuda { position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background:rgba(4,2,8,.72); }
@@ -195,7 +207,7 @@
   <main id="grade"></main>
   <footer>
     <div class="lg" id="legenda"></div>
-    <div class="nota">arrastar = girar em 3D · Shift+arrastar = mover · roda = zoom · clique num nó ou pergunta · H = início</div>
+    <div class="nota">arrastar = girar em 3D · Shift+arrastar = mover · roda = zoom · T = linha do tempo · clique num nó ou pergunta · H = início</div>
   </footer>
 </div>
 <div id="dica"></div>
@@ -204,6 +216,8 @@
     <h2><span>COMO USAR <small style="color:#8A80A8;font-weight:normal;letter-spacing:0">· Motor Duplo v7.1.0</small></span><button id="b-fecha">✕ FECHAR</button></h2>
     <h4>O MAPA (ÁTOMO EM 3D)</h4>
     <div style="font-size:12px">O núcleo é a sessão da IA. Cada órbita guarda um tipo de coisa. A de dentro tem as <b>fontes</b> (contexto e memória que ela consultou), a do meio os <b>arquivos e buscas</b>, a de fora as <b>ações</b> (comandos, web, agentes, conectores). O tamanho da bolinha é quantas vezes foi usada. O brilho mostra o quanto foi recente. Anel vermelho quer dizer que o arquivo foi alterado. Os pontos que correm na linha mostram a direção: entrando (ela leu) ou saindo (ela agiu). Os núcleos menores são outras sessões rodando ao mesmo tempo. Arraste para girar o átomo em qualquer ângulo. Ao soltar, ele continua girando por inércia. O indicador X/Y/Z no canto mostra a orientação.</div>
+    <h4>LINHA DO TEMPO E SINAPSE</h4>
+    <div style="font-size:12px">A barra embaixo do mapa tem todos os passos lidos da sessão. As marcas brancas são perguntas, as vermelhas são edições e erros. Arraste para voltar a qualquer momento: o mapa mostra só o que já existia ali. O traço luminoso (a <b>sinapse</b>) liga, em ordem, os últimos passos até aquele ponto. No detalhe de um nó, <b>⚡ sinapse</b> toca como ele nasceu, da pergunta até a primeira edição. O replay de uma pergunta usa a mesma barra.</div>
     <h4>ATALHOS</h4>
     <div class="g">
       <kbd>H</kbd><span>início: volta tudo ao normal</span>
@@ -212,6 +226,8 @@
       <kbd>G</kbd><span>liga ou desliga o giro das órbitas</span>
       <kbd>R</kbd><span>replay da pergunta atual</span>
       <kbd>C</kbd><span>centralizar o mapa e o ângulo da câmera</span>
+      <kbd>T</kbd><span>tocar ou pausar a linha do tempo da sessão</span>
+      <kbd>, e .</kbd><span>um passo para trás ou para frente na linha do tempo</span>
       <kbd>F</kbd><span>tela cheia</span>
       <kbd>/</kbd><span>buscar nos eventos</span>
       <kbd>?</kbd><span>esta ajuda</span>
@@ -302,7 +318,7 @@ function criaPainel(m) {
       <div class="ctx"><div class="l"><span>TOKENS NA JANELA DE CONTEXTO</span><span class="mod"></span></div><div class="v">—</div><canvas class="spark" height="48"></canvas></div></div>
     <div class="sessao"><div class="t"></div><div class="p"></div></div>
     <div class="agora"></div>
-    <div class="palco"><canvas class="grafo"></canvas><div class="zoom"><button class="zm" data-z="1.3" title="aproximar">+</button><button class="zm" data-z="0.77" title="afastar">−</button></div><div class="dicas"></div></div>
+    <div class="palco"><canvas class="grafo"></canvas><div class="zoom"><button class="zm" data-z="1.3" title="aproximar">+</button><button class="zm" data-z="0.77" title="afastar">−</button></div><div class="dicas"></div><div class="tempo"><button class="tl-play" title="tocar a sessão passo a passo (T)">▶</button><select class="tl-vel" title="velocidade"><option value="1200">lento</option><option value="600" selected>normal</option><option value="220">rápido</option><option value="70">turbo</option></select><div class="tl-trilho"><div class="tl-marcas"></div><input type="range" class="tl-r" min="0" max="0" value="0" title="arraste para voltar a qualquer passo da sessão (, e . andam um passo)"></div><span class="tl-rot"></span><button class="tl-vivo" title="sair da linha do tempo (Esc)">● AO VIVO</button></div></div>
     <div class="turnos"></div>
     <div class="voz"></div>
     <div class="lado"><div class="det"></div><input class="busca" placeholder="filtrar eventos (arquivo, comando, erro…)   tecla /" spellcheck="false"><div class="feed"></div></div>`;
@@ -338,12 +354,16 @@ function criaPainel(m) {
   P.cv.addEventListener('wheel', e => { e.preventDefault(); const p = mundo(e), k = Math.exp(-e.deltaY*.0012), s = Math.max(.4, Math.min(4, P.vw.s*k)); P.vw.x = p.sx - p.x*s; P.vw.y = p.sy - p.y*s; P.vw.s = s; }, { passive:false });
   P.cv.addEventListener('dblclick', () => recentra(P));
   el.querySelector('.det').addEventListener('click', ev => cliqueDet(P, ev));
+  const tp = el.querySelector('.tempo');
+  tp.querySelector('.tl-r').addEventListener('input', ev => { tlIr(P, +ev.target.value); Object.assign(P.tl, { play:false, fim:null, ini:null, alvo:null }); tlUI(P); trilha(); });
+  tp.querySelector('.tl-play').addEventListener('click', () => tlTocar(P));
+  tp.querySelector('.tl-vivo').addEventListener('click', () => tlSair(P));
   el.querySelector('.busca').addEventListener('input', ev => { P.q = ev.target.value.trim().toLowerCase(); feed(P); });
   const fd = el.querySelector('.feed');
   fd.addEventListener('click', ev => { const r = ev.target.closest('.ev'); if (r && r.dataset.no) seleciona(P, r.dataset.no); });
   fd.addEventListener('mouseover', ev => { const r = ev.target.closest('.ev'); P.realce = r ? r.dataset.no : null; });
   fd.addEventListener('mouseleave', () => P.realce = null);
-  el.querySelector('.turnos').addEventListener('click', ev => { const d = ev.target.closest('.tn[data-i]'); if (!d) return; const i = +d.dataset.i; P.turno = P.turno === i ? null : i; P.replay = null; P.sel = null; atualizaUI(P); });
+  el.querySelector('.turnos').addEventListener('click', ev => { const d = ev.target.closest('.tn[data-i]'); if (!d) return; const i = +d.dataset.i; P.turno = P.turno === i ? null : i; P.replay = null; P.tl = null; P.sel = null; atualizaUI(P); });
   return P;
 }
 function maisPerto(P, x, y, raio) {
@@ -352,14 +372,65 @@ function maisPerto(P, x, y, raio) {
   for (const hb of P.hubs.values()) { const d = Math.hypot(x - hb.x, y - hb.y); if (d < Math.max(dm, hb.i ? 18 : 30)) { dm = d; m = hb; } }
   return m;
 }
-function atualizaUI(P) { turnos(P); feed(P); detalhe(P); trilha(); }
+function atualizaUI(P) { turnos(P); feed(P); detalhe(P); tlUI(P); trilha(); }
 function seleciona(P, id) { P.sel = P.sel === id ? null : id; detalhe(P); feed(P); trilha(); }
+
+/* ---------- linha do tempo: volta a qualquer passo da sessao e mostra a "sinapse" (a cadeia de passos) ate ele ---------- */
+const velTL = P => +P.el.querySelector('.tl-vel').value || 600;
+function tlAchar(P) {   // os eventos chegam de novo a cada leitura: reencontra o passo atual pela chave
+  const E = P.evs; if (!P.tl || !E.length) return -1;
+  if (E[P.tl.i] && E[P.tl.i].ch === P.tl.ch) return P.tl.i;
+  let i = E.findIndex(e => e.ch === P.tl.ch);
+  if (i < 0) { i = 0; for (let k = 0; k < E.length; k++) if (data(E[k].t) <= P.tl.t) i = k; }
+  P.tl.i = i; return i;
+}
+function tlIr(P, i) {
+  const E = P.evs; if (!E.length) return;
+  i = Math.max(0, Math.min(E.length - 1, i));
+  if (!P.tl) P.tl = { play:false, fim:null, ini:null, alvo:null };
+  const e = E[i]; Object.assign(P.tl, { i, ch:e.ch, t:data(e.t), troca:performance.now(), hub:e.hub });
+  const cad = [];   // sinapse: os ultimos passos com no, desta sessao, em ordem
+  for (let k = i; k >= 0 && cad.length < (P.tl.alvo ? 16 : 9); k--) { const y = E[k]; if (y.hub !== e.hub) continue; if (P.tl.ini != null && k < P.tl.ini) break; if (y.no && P.nos.has(y.no) && cad[0] !== y.no) cad.unshift(y.no); }
+  P.tl.cad = cad;
+  if (e.no) P.ondas.push({ no:e.no, hub:e.hub, k:e.k, t0:performance.now() });
+  const d = EV[e.k] || EV.ferramenta; P.vozAlvo = `${e.t.slice(11)} · passo ${i + 1}/${E.length} · ${d[1]} · ${e.x}`; P.vozK = e.k; P.vozTxt = '';
+  tlUI(P);
+}
+function tlInicioTurno(P, ti) { const t = P.T[ti]; if (!t || !P.S) return 0; const hub = 'S:' + P.S.id; return Math.max(0, P.evs.findIndex(e => e.hub === hub && data(e.t) >= t.ini)); }
+function tlTocar(P) {
+  if (!P.evs.length) return;
+  if (!P.tl) tlIr(P, tlInicioTurno(P, P.turno != null ? P.turno : P.T.length - 1));   // comeca na pergunta atual (ou na escolhida)
+  else if (!P.tl.play && tlAchar(P) >= (P.tl.fim ?? P.evs.length - 1)) tlIr(P, P.tl.ini ?? 0);   // chegou ao fim: recomeca
+  P.tl.play = !P.tl.play; P.tl.prox = performance.now() + velTL(P); tlUI(P); trilha();
+}
+function tlTurno(P, ti) {   // replay da pergunta = a pergunta inteira tocada na linha do tempo
+  const t = P.T[ti]; if (!t || !P.S) return;
+  P.turno = ti; P.sel = null; P.replay = null; P.tl = null; atualizaUI(P);
+  const a = tlInicioTurno(P, ti), hub = 'S:' + P.S.id; let b = a;
+  for (let k = a; k < P.evs.length; k++) { if (P.evs[k].hub !== hub) continue; if (data(P.evs[k].t) > t.fim) break; b = k; }
+  P.tl = { play:true, fim:b, ini:a, alvo:null }; tlIr(P, a); P.tl.prox = performance.now() + velTL(P); trilha();
+}
+function tlSinapse(P, id) {   // como este no nasceu: da pergunta que o originou ate a primeira edicao (ou o primeiro uso)
+  const E = P.evs; let c = E.findIndex(e => e.no === id && e.k === 'edita'); if (c < 0) c = E.findIndex(e => e.no === id); if (c < 0) return false;
+  let a = c; for (let k = c; k >= 0; k--) { if (E[k].hub !== E[c].hub) continue; a = k; if (E[k].k === 'pergunta') break; }
+  P.sel = id; P.turno = null; P.replay = null; P.tl = { play:true, fim:c, ini:a, alvo:id }; tlIr(P, a); P.tl.prox = performance.now() + velTL(P); atualizaUI(P); return true;
+}
+function tlSair(P) { if (!P.tl) return; P.tl = null; P.vozAlvo = ''; tlUI(P); trilha(); }
+function tlUI(P) {
+  const tp = P.el.querySelector('.tempo'); if (!tp) return;
+  const E = P.evs, r = tp.querySelector('.tl-r'), on = !!P.tl, i = on ? tlAchar(P) : E.length - 1, e = E[i];
+  tp.classList.toggle('on', on); r.max = Math.max(0, E.length - 1); if (+r.value !== i) r.value = Math.max(0, i);
+  tp.querySelector('.tl-play').textContent = on && P.tl.play ? '❚❚' : '▶';
+  poe(tp.querySelector('.tl-rot'), on && e ? `<b>${e.t.slice(11)}</b> · passo ${i + 1}/${E.length}${P.tl.alvo ? ' · sinapse' : ''}` : `LINHA DO TEMPO · <b>ao vivo</b> · ${E.length} passos`);
+  const N = Math.max(1, E.length - 1), cores = { pergunta:'#F5F3FF', edita:'#FF4D6D', erro:'#FF2E4D' };
+  poe(tp.querySelector('.tl-marcas'), E.map((y, k) => cores[y.k] ? `<i style="left:calc(7px + (100% - 14px)*${(k/N).toFixed(4)});background:${cores[y.k]}${y.k === 'pergunta' ? ';height:20px;top:1px;width:2px' : ''}" title="${y.t.slice(11)} ${y.k}"></i>` : '').join(''));
+}
 
 /* ---------- navegacao: inicio, voltar, trilha "voce esta em" ---------- */
 function inicio() {
   OFF.clear(); salvaOff(); legenda();
   for (const P of PAINEIS.values()) {
-    P.sel = null; P.turno = null; P.foco = null; P.replay = null; P.q = ''; recentra(P);
+    P.sel = null; P.turno = null; P.foco = null; P.replay = null; P.q = ''; recentra(P); tlSair(P);
     P.el.querySelector('.busca').value = ''; atualizaUI(P);
   }
   if (PAUSA) alternaPausa();
@@ -368,7 +439,8 @@ function inicio() {
 function voltar() {   // desfaz o passo mais especifico primeiro
   if ($('#ajuda').classList.contains('aberta')) { ajuda(false); return; }
   for (const P of PAINEIS.values()) {
-    if (P.replay) P.replay = null;
+    if (P.tl) tlSair(P);
+    else if (P.replay) P.replay = null;
     else if (P.sel) P.sel = null;
     else if (P.turno != null) P.turno = null;
     else if (P.foco) P.foco = null;
@@ -378,7 +450,7 @@ function voltar() {   // desfaz o passo mais especifico primeiro
   }
 }
 function trilha() {
-  const P = [...PAINEIS.values()].find(p => p.sel || p.turno != null || p.foco || p.q || p.replay) || [...PAINEIS.values()][0];
+  const P = [...PAINEIS.values()].find(p => p.sel || p.turno != null || p.foco || p.q || p.replay || p.tl) || [...PAINEIS.values()][0];
   const cr = [['inicio', 'Visão geral']];
   if (P) {
     if (P.foco && P.hubs.get(P.foco)) cr.push(['foco', 'Sessão: ' + P.hubs.get(P.foco).s.titulo.slice(0, 30)]);
@@ -387,6 +459,7 @@ function trilha() {
   }
   const tags = [];
   if (P && P.replay) tags.push(['REPLAY', true]);
+  if (P && P.tl) tags.push([(P.tl.alvo ? 'SINAPSE · ' : 'LINHA DO TEMPO · ') + new Date(P.tl.t).toLocaleTimeString('pt-BR') + (P.tl.play ? ' ▶' : ' ❚❚'), true]);
   if (PAUSA) tags.push(['PAUSADO', true]);
   if (P && P.q) tags.push([`busca "${P.q}"`]);
   if (OFF.size) tags.push([`${OFF.size} tipo(s) escondido(s)`]);
@@ -403,7 +476,7 @@ $('#trilha').addEventListener('click', ev => {
 });
 function alternaPausa() { PAUSA = !PAUSA; const b = $('#b-pausa'); b.classList.toggle('on', PAUSA); b.innerHTML = PAUSA ? '▶<span class="tx"> RETOMAR</span>' : '❚❚<span class="tx"> PAUSAR</span>'; if (!PAUSA) render(); trilha(); }
 function alternaGiro() { GIRA = !GIRA; $('#b-gira').classList.toggle('on', GIRA); }
-function replayAtual() { for (const P of PAINEIS.values()) { if (!P.T.length) continue; const i = P.turno != null ? P.turno : P.T.length - 1; P.turno = i; P.sel = null; atualizaUI(P); P.replay = { t:P.T[i], i:0, prox:performance.now(), vistos:new Set() }; break; } }
+function replayAtual() { for (const P of PAINEIS.values()) { if (!P.T.length) continue; tlTurno(P, P.turno != null ? P.turno : P.T.length - 1); break; } }
 function recentra(P) { P.vw = {s:1, x:0, y:0}; P.cam = { yaw:CAM0.yaw, pitch:CAM0.pitch, vy:0, vp:0 }; }
 function centraliza() { for (const P of PAINEIS.values()) recentra(P); trilha(); }
 function giraTodos(dy, dp) { for (const P of PAINEIS.values()) { P.cam.vy += dy; P.cam.vp += dp; } }
@@ -413,7 +486,7 @@ $('#b-inicio').onclick = inicio; $('#b-voltar').onclick = voltar; $('#b-pausa').
 $('#b-replay').onclick = replayAtual; $('#b-cent').onclick = centraliza; $('#b-tela').onclick = telaCheia; $('#b-ajuda').onclick = () => ajuda();
 $('#b-fecha').onclick = () => ajuda(false); $('#ajuda').addEventListener('click', e => { if (e.target.id === 'ajuda') ajuda(false); });
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') { e.target.blur(); } return; }
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') { if (e.key === 'Escape') { e.target.blur(); } return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl+F, Ctrl+R, Ctrl+C... ficam com o navegador
   const k = e.key.toLowerCase();
   if (k === 'escape' || k === 'backspace') { e.preventDefault(); voltar(); }
@@ -422,6 +495,8 @@ addEventListener('keydown', e => {
   else if (k === 'g') alternaGiro();
   else if (k === 'r') replayAtual();
   else if (k === 'c') centraliza();
+  else if (k === 't') { const P = [...PAINEIS.values()][0]; if (P) tlTocar(P); }
+  else if (k === ',' || k === '.') { const P = [...PAINEIS.values()][0]; if (P && P.evs.length) { const i = P.tl ? tlAchar(P) : P.evs.length - 1; tlIr(P, i + (k === '.' ? 1 : -1)); Object.assign(P.tl, { play:false }); tlUI(P); trilha(); } }
   else if (k === 'arrowleft') { e.preventDefault(); giraTodos(-.04, 0); }
   else if (k === 'arrowright') { e.preventDefault(); giraTodos(.04, 0); }
   else if (k === 'arrowup') { e.preventDefault(); giraTodos(0, -.04); }
@@ -528,7 +603,7 @@ function aplica(P, m) {
   if (P.turno != null && P.turno >= P.T.length) P.turno = null;
   agoraLinha(P, S, ativo); atualizaUI(P);
 
-  if (!P.replay) {
+  if (!P.replay && !P.tl) {
     const vz = S ? [...(S.eventos||[])].reverse().find(e => ['pensa','responde','pergunta','conclui'].includes(e.k)) : null;
     if (vz && vz.x !== P.vozAlvo) { P.vozAlvo = vz.x; P.vozK = vz.k; P.vozTxt = ''; }
     if (!vz) { P.vozAlvo = ''; P.vozTxt = ''; }
@@ -590,7 +665,7 @@ function detalhe(P) {
     const n = P.nos.get(P.sel), t = TIPO[n.d.k] || TIPO.ferramenta;
     const evs = P.evs.filter(e => e.no === n.id).slice(-30).reverse();
     const emTurnos = P.T.filter(x => x.nos.has(n.id)).map(x => '#' + x.n);
-    h = `<h3>NÓ SELECIONADO <button class="x" title="fechar (Esc)">✕</button></h3><div class="big" style="color:${t.c}">${esc(n.d.r)}</div>
+    h = `<h3>NÓ SELECIONADO <span><button class="sn" title="toca como este nó nasceu: da pergunta até a criação (ou o primeiro uso)">⚡ sinapse</button> <button class="x" title="fechar (Esc)">✕</button></span></h3><div class="big" style="color:${t.c}">${esc(n.d.r)}</div>
       <div class="kv"><span>tipo</span><span>${t.n}${n.d.d ? ' · ' + esc(n.d.d) : ''}</span><span>usos</span><span>${n.d.n}×${n.d.e ? ' · editado ' + n.d.e + '×' : ''}</span>
       <span>primeiro</span><span>${n.d.ini.slice(11, 19)}</span><span>último</span><span>${n.d.ult.slice(11, 19)}</span>
       <span>sessões</span><span>${[...n.hubs].map(hb => esc((P.hubs.get(hb) || {s:{titulo:'?'}}).s.titulo)).join(' · ')}</span>
@@ -618,9 +693,10 @@ function detalhe(P) {
   poe(el, h);
 }
 function cliqueDet(P, ev) {
-  const a = ev.target.closest('[data-no], .x, .rp'); if (!a) return;
+  const a = ev.target.closest('[data-no], .x, .rp, .sn'); if (!a) return;
   if (a.classList.contains('x')) { if (P.sel) P.sel = null; else { P.turno = null; P.replay = null; } atualizaUI(P); }
-  else if (a.classList.contains('rp')) { if (P.turno == null) { P.turno = P.T.length - 1; atualizaUI(P); } const t = P.T[P.turno]; if (t) P.replay = { t, i:0, prox:performance.now(), vistos:new Set() }; }
+  else if (a.classList.contains('rp')) tlTurno(P, P.turno != null ? P.turno : P.T.length - 1);
+  else if (a.classList.contains('sn')) tlSinapse(P, P.sel);
   else seleciona(P, a.dataset.no);
 }
 
@@ -634,7 +710,7 @@ function forma(c, f, x, y, r) {
   else c.arc(x, y, r, 0, Math.PI*2);
   c.closePath();
 }
-const visivel = n => !OFF.has(n.d.k);
+const visivel = n => !OFF.has(n.d.k) && !n.fut;
 /* ---------- cerebro em 3D: orbitas em planos reais do espaco, camera giravel em qualquer angulo ---------- */
 const CAM0 = { yaw:-0.55, pitch:0.38 };
 const INC = 1.2;   // inclinacao das orbitas (rad); os 3 planos ficam a 60 graus um do outro, como no simbolo do atomo
@@ -717,6 +793,13 @@ function desenha(P, tms) {
   const c = P.cx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
   c.setTransform(dpr*P.vw.s, 0, 0, dpr*P.vw.s, dpr*P.vw.x, dpr*P.vw.y);
   const R = Math.min(w*.4, h/2)*.86, cor = P.m.cor, T = agora();
+  if (P.tl && P.tl.play && tms >= P.tl.prox) {   // tocando a linha do tempo
+    const i = tlAchar(P), fim = P.tl.fim ?? P.evs.length - 1;
+    if (i < fim) { tlIr(P, i + 1); P.tl.prox = tms + velTL(P); } else { P.tl.play = false; tlUI(P); }
+  }
+  P.tlPeso = new Map();
+  if (P.tl) { const cad = P.tl.cad || []; cad.forEach((id, k) => P.tlPeso.set(id, (k + 1)/cad.length)); for (const n of P.nos.values()) n.fut = !!n.d && data(n.d.ini) > P.tl.t && !P.tlPeso.has(n.id); }   // o mapa como era naquele momento
+  else for (const n of P.nos.values()) n.fut = false;
   const orbitas = layout(P, w, h, R, dt);
   const hub0 = [...P.hubs.values()].find(x => x.i === 0); if (!hub0) return;
   const ativo = T - hub0.ult < 90e3;
@@ -752,14 +835,29 @@ function desenha(P, tms) {
   // ligacoes nucleo -> no (fortes quando recentes ou em destaque)
   for (const e of P.arestas) {
     const n = P.nos.get(e.n), hb = P.hubs.get(e.h); if (!n || !hb || n.x === null || !visivel(n)) continue;
-    const rec = Math.exp(-(T - e.t)/(6*60e3)), t = TIPO[e.k] || TIPO.ferramenta, real = P.realce === e.n || P.hover === n || P.sel === e.n, al = alfa(e.n);
+    const rec = P.tl ? (P.tlPeso.get(e.n) || 0) : Math.exp(-(T - e.t)/(6*60e3)), t = TIPO[e.k] || TIPO.ferramenta, real = P.realce === e.n || P.hover === n || P.sel === e.n, al = alfa(e.n);
     const base = filtro && filtro.has(e.n) ? .35 : .025;
     c.strokeStyle = hexA(t.c, (real ? .9 : base + .45*rec)*al); c.lineWidth = real ? 2 : .8 + rec;
     c.beginPath(); c.moveTo(hb.x, hb.y); c.lineTo(n.x, n.y); c.stroke();
-    if (T - e.t < 45e3 && al > .5) {
+    if (!P.tl && T - e.t < 45e3 && al > .5) {
       const dir = dirDe(e.k);
       for (let k = 0; k < 3; k++) { let p = ((tms/1100) + k/3) % 1; if (dir > 0) p = 1 - p; c.fillStyle = t.c; c.beginPath(); c.arc(hb.x + (n.x - hb.x)*p, hb.y + (n.y - hb.y)*p, 2.2, 0, Math.PI*2); c.fill(); }
     }
+  }
+
+  // sinapse: a cadeia de passos ate o momento escolhido na linha do tempo
+  if (P.tl && P.tl.cad && P.tl.cad.length) {
+    const pts = [P.hubs.get(P.tl.hub) || hub0, ...P.tl.cad.map(id => P.nos.get(id)).filter(n => n && n.x !== null)];
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k], fr = k/(pts.length - 1), mx = (a.x + b.x)/2 + (a.y - b.y)*.18, my = (a.y + b.y)/2 + (b.x - a.x)*.18, kc = (TIPO[b.d.k] || TIPO.ferramenta).c;
+      c.strokeStyle = hexA(kc, .25 + .7*fr); c.lineWidth = 1 + 2.2*fr; c.shadowColor = kc; c.shadowBlur = 12*fr;
+      c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo(mx, my, b.x, b.y); c.stroke();
+      if (k === pts.length - 1) {   // impulso correndo ate o passo atual
+        const p = Math.min(1, (performance.now() - P.tl.troca)/Math.max(200, velTL(P)*.8)), q = 1 - p;
+        c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(q*q*a.x + 2*q*p*mx + p*p*b.x, q*q*a.y + 2*q*p*my + p*p*b.y, 3.4, 0, Math.PI*2); c.fill();
+      }
+    }
+    c.shadowBlur = 0;
   }
 
   P.ondas = P.ondas.filter(o => tms - o.t0 < 1800);
@@ -788,6 +886,7 @@ function desenha(P, tms) {
   const desenhaNo = n => {
     const t = TIPO[n.d.k] || TIPO.ferramenta, prof = (n.f || 1)*(.85 + .15*(n.z + 1)/2), r = (3.5 + 2.2*Math.log2(1 + n.d.n))*prof, al = alfa(n.id)*(.55 + .45*(n.z + 1)/2);
     let rec = Math.exp(-(T - data(n.d.ult))/(6*60e3)); if (t.a === 0) rec = Math.max(rec, .5);
+    if (P.tl) rec = Math.max(P.tlPeso.get(n.id) || 0, t.a === 0 ? .3 : .08);
     const real = P.realce === n.id || P.hover === n || P.sel === n.id;
     c.globalAlpha = real ? 1 : al;
     c.shadowColor = t.c; c.shadowBlur = 4 + 16*rec + (real ? 14 : 0);
@@ -835,7 +934,7 @@ function voz(P) {
   if (!P.vozAlvo) { if (el.innerHTML) el.innerHTML = ''; return; }
   if (P.vozTxt.length < P.vozAlvo.length) P.vozTxt = P.vozAlvo.slice(0, P.vozTxt.length + 3);
   const d = EV[P.vozK] || EV.pensa, txt = esc(P.vozTxt) + (P.vozTxt.length < P.vozAlvo.length ? '<span class="cur">&nbsp;</span>' : '');
-  const html = `<b style="color:${d[2]}">${P.replay ? 'REPLAY' : d[1]}</b>${txt}`; if (el.innerHTML !== html) el.innerHTML = html;
+  const html = `<b style="color:${d[2]}">${P.tl ? (P.tl.alvo ? 'SINAPSE' : 'TEMPO') : P.replay ? 'REPLAY' : d[1]}</b>${txt}`; if (el.innerHTML !== html) el.innerHTML = html;
 }
 
 /* ---------- carga dos dados (o motor regrava dados.js quando algo muda) ---------- */
